@@ -7,37 +7,37 @@ import com.veteroch4k.product.repositories.DrawingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class DrawingService {
 
     private final DrawingRepository drawingRepository;
 
 
-    public Page<DrawingResponse> findAllDrawings(PageRequest of) {
+    public Page<DrawingResponse> findAllDrawings(Pageable pageable) {
 
-        Page<Drawing> drawings = drawingRepository.findAll(of);
-
-        return drawings.map(this::getDrawingResponse);
+        return drawingRepository.findAll(pageable).map(this::toResponse);
     }
 
     public DrawingResponse findDrawingById(Long id) {
 
-        Drawing drawing = drawingRepository.findById(id).orElseGet(() -> {
+        Drawing drawing = drawingRepository.findById(id).orElseThrow(() -> {
 
-            log.warn("Чертёж с ID: {} не найжен при запросе по ID", id);
+            log.warn("Чертёж с ID: {} не найден при запросе по ID", id);
 
-            throw new ResourceNotFoundException("Чертеж с заданным id: " + id + " не найден.");
+            return new ResourceNotFoundException("Чертеж с заданным id: " + id + " не найден.");
         });
 
-        return getDrawingResponse(drawing);
+        return toResponse(drawing);
     }
 
-    private DrawingResponse getDrawingResponse(Drawing drawing) {
+    private DrawingResponse toResponse(Drawing drawing) {
         return new DrawingResponse(
                 drawing.getId(),
                 drawing.getOperationId(),

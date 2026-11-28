@@ -3,7 +3,7 @@ package com.veteroch4k.product.dto.product;
 import com.veteroch4k.product.dto.drawing.DrawingResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Ответ с данными товарама")
+@Schema(description = "Ответ с данными товара")
 public record ProductResponse(
 
         @Schema(description = "Уникальный идентификатор продукта", example = "20")

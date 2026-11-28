@@ -53,6 +53,15 @@ public class DrawingControllerWebTest {
     }
 
     @Test
+    void shouldReturn400WhenZeroIdGetDrawing() throws Exception {
+        mockMvc.perform(
+                get("/api/drawing/{id}", 0L)
+        ).andExpect(
+                status().isBadRequest()
+        );
+    }
+
+    @Test
     void shouldReturn404WhenNotFoundGetDrawing() throws Exception {
 
         Long id = 1L;

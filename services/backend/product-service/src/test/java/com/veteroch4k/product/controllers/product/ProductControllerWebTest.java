@@ -27,14 +27,15 @@ public class ProductControllerWebTest {
     @MockitoBean
     ProductService productService;
 
+    @Test
     void shouldReturn400WhenBadParamGetProducts() throws Exception {
 
-        String InvalidSize = "0";
+        String invalidSize = "0";
 
         mockMvc.perform(
                 get("/api/product/all")
                         .param("page", "1")
-                        .param("size", InvalidSize)
+                        .param("size", invalidSize)
 
         ).andExpect(
                 status().isBadRequest()
@@ -56,7 +57,16 @@ public class ProductControllerWebTest {
     }
 
     @Test
-    void shouldReturn404WhenNoFoundGetProduct() throws Exception {
+    void shouldReturn400WhenZeroIdGetProduct() throws Exception {
+        mockMvc.perform(
+                get("/api/product/{id}", 0L)
+        ).andExpect(
+                status().isBadRequest()
+        );
+    }
+
+    @Test
+    void shouldReturn404WhenNotFoundGetProduct() throws Exception {
 
         Long id = 1L;
 
@@ -71,7 +81,7 @@ public class ProductControllerWebTest {
     }
 
     @Test
-    void shouldReturn400WhenBadParamgGetManufacturingInfo() throws Exception {
+    void shouldReturn400WhenBadParamGetManufacturingInfo() throws Exception {
 
         String invalidId = "-1";
 
@@ -84,7 +94,16 @@ public class ProductControllerWebTest {
     }
 
     @Test
-    void shouldReturn404WhenNoFoundGetManufacturingInfo() throws Exception {
+    void shouldReturn400WhenZeroIdGetManufacturingInfo() throws Exception {
+        mockMvc.perform(
+                get("/api/product/{id}/manufacturing-info", 0L)
+        ).andExpect(
+                status().isBadRequest()
+        );
+    }
+
+    @Test
+    void shouldReturn404WhenNotFoundGetManufacturingInfo() throws Exception {
         Long id = 1L;
 
         when(productService.getProductInfo(id)).thenThrow(new ResourceNotFoundException(""));

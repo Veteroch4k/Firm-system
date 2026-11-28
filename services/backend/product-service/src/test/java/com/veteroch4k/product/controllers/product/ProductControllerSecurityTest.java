@@ -77,7 +77,7 @@ public class ProductControllerSecurityTest {
     }
 
     @Test
-    void shouldAccessWhenGetManufacturingInfo() throws Exception {
+    void shouldAccessWhenAdminGetManufacturingInfo() throws Exception {
 
         mockMvc.perform(
                 get("/api/product/1/manufacturing-info")
@@ -109,6 +109,26 @@ public class ProductControllerSecurityTest {
                 status().isForbidden()
         );
 
+    }
+
+    @Test
+    void shouldAccess200WhenServiceGetManufacturingInfo() throws Exception {
+        mockMvc.perform(
+                get("/api/product/1/manufacturing-info")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SERVICE")))
+        ).andExpect(
+                status().isOk()
+        );
+    }
+
+    @Test
+    void shouldDenyAccess403WhenNoRoleGetProducts() throws Exception {
+        mockMvc.perform(
+                get("/api/product/all")
+                        .with(jwt())
+        ).andExpect(
+                status().isForbidden()
+        );
     }
 
 

@@ -66,4 +66,14 @@ public class DrawingControllerSecurityTest {
                 status().isUnauthorized()
         );
     }
+
+    @Test
+    void shouldDenyAccess403WhenNoRoleGetDrawings() throws Exception {
+        mockMvc.perform(
+                get("/api/drawing/all")
+                        .with(jwt())
+        ).andExpect(
+                status().isForbidden()
+        );
+    }
 }

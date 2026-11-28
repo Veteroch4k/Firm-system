@@ -9,7 +9,7 @@ import com.veteroch4k.product.repositories.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,12 +39,10 @@ public class ProductService {
                 product.getDrawing().getOperationId());
     }
 
-    public Page<ProductResponse> findAllProducts(PageRequest of) {
-
-        Page<Product> product = productRepository.findAll(of);
+    public Page<ProductResponse> findAllProducts(Pageable pageable) {
 
 
-        return product.map(this::getProductResponse);
+        return productRepository.findAll(pageable).map(this::toResponse);
     }
 
     public ProductResponse findProductById(Long id) {
@@ -54,11 +52,11 @@ public class ProductService {
             return new ResourceNotFoundException("Продукта по заданному id: " + id + " не найдено.");
         });
 
-        return getProductResponse(product);
+        return toResponse(product);
 
     }
 
-    private ProductResponse getProductResponse(Product product) {
+    private ProductResponse toResponse(Product product) {
 
         return new ProductResponse(product.getId(),
                 product.getDescription(),

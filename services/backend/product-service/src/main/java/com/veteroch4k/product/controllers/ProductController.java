@@ -13,10 +13,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -50,10 +51,10 @@ public class ProductController {
             @Parameter(description = "Размер страницы (максимум 100)")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
-        return productService.findAllProducts(PageRequest.of(page, size));
+        return productService.findAllProducts(PageRequest.of(page, size, Sort.by("id")));
     }
 
-    @Operation(summary = "Получить инфо о конкректном товаре по ID")
+    @Operation(summary = "Получить инфо о конкретном товаре по ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Товар успешно получен"),
             @ApiResponse(responseCode = "400", description = "Передан некорректный ID",
@@ -66,7 +67,7 @@ public class ProductController {
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ProductResponse getProduct(
             @Parameter(description = "ID товара")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
         return productService
                 .findProductById(id);
 
@@ -78,14 +79,15 @@ public class ProductController {
             @ApiResponse(responseCode = "400", description = "Передан некорректный ID",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Требуется авторизация"),
-            @ApiResponse(responseCode = "403", description = "Доступ запрещен (нужна роль ADMIN)"),
-            @ApiResponse(responseCode = "404", description = "Заданного товара не существует")
+            @ApiResponse(responseCode = "403", description = "Доступ запрещен (нужна роль ADMIN или SERVICE)"),
+            @ApiResponse(responseCode = "404", description = "Заданного товара не существует",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping("/{id}/manufacturing-info")
     @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ProductManufacturingInfoResponse getManufacturingInfo(
             @Parameter(description = "ID товара")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
 
         return productService.getProductInfo(id);
     }

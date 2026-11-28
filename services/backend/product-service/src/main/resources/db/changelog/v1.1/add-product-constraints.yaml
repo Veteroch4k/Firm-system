@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-product-constraints-and-indexes
+      author: Veteroch4k
+      changes:
+        - addNotNullConstraint:
+            tableName: products
+            columnName: description
+            columnDataType: VARCHAR(255)
+        - addNotNullConstraint:
+            tableName: products
+            columnName: drawing_id
+            columnDataType: BIGINT
+        - createIndex:
+            tableName: products
+            indexName: idx_products_drawing_id
+            columns:
+              - column:
+                  name: drawing_id

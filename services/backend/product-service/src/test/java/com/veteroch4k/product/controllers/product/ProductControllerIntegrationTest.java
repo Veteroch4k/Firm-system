@@ -23,23 +23,13 @@ public class ProductControllerIntegrationTest extends BaseIntegrationTest {
     @AfterEach
     void tearDown() {
         productRepository.deleteAll();
+        drawingRepository.deleteAll();
     }
 
     @Test
     void shouldGetManufacturingInfo() {
-
-
-        Drawing drawing = new Drawing();
-        drawing.setFactoryId(1L);
-        drawing.setOperationId(1L);
-
-        Product product = new Product();
-        product.setDescription("Product Description");
-        product.setDrawing(drawing);
-
-        drawingRepository.save(drawing);
-        productRepository.save(product);
-
+        Drawing drawing = drawingRepository.save(new Drawing(1L, 2L));
+        Product product = productRepository.save(new Product("Product Description", drawing));
 
         given()
                 .header("Authorization", "Bearer dummy-token")
@@ -49,8 +39,65 @@ public class ProductControllerIntegrationTest extends BaseIntegrationTest {
         .then()
                 .statusCode(200)
                 .body("productId", equalTo(product.getId().intValue()))
-                .body("drawingId", equalTo(drawing.getId().intValue()));
+                .body("description", equalTo("Product Description"))
+                .body("drawingId", equalTo(drawing.getId().intValue()))
+                .body("operationId", equalTo(1))
+                .body("factoryId", equalTo(2));
+    }
 
+    @Test
+    void shouldGetProductByIdWithDrawing() {
+        Drawing drawing = drawingRepository.save(new Drawing(10L, 20L));
+        Product product = productRepository.save(new Product("Двигатель", drawing));
+
+        given()
+                .header("Authorization", "Bearer dummy-token")
+                .contentType("application/json")
+        .when()
+                .get("/api/product/{id}", product.getId())
+        .then()
+                .statusCode(200)
+                .body("id", equalTo(product.getId().intValue()))
+                .body("description", equalTo("Двигатель"))
+                .body("drawing.id", equalTo(drawing.getId().intValue()))
+                .body("drawing.operationId", equalTo(10))
+                .body("drawing.factoryId", equalTo(20));
+    }
+
+    @Test
+    void shouldGetAllProducts() {
+        Drawing drawing = drawingRepository.save(new Drawing(3L, 4L));
+        productRepository.save(new Product("Каркас 1", drawing));
+        productRepository.save(new Product("Каркас 2", drawing));
+
+        given()
+                .header("Authorization", "Bearer dummy-token")
+                .contentType("application/json")
+        .when()
+                .get("/api/product/all")
+        .then()
+                .statusCode(200)
+                .body("content.size()", equalTo(2))
+                .body("content[0].description", equalTo("Каркас 1"))
+                .body("content[0].drawing.id", equalTo(drawing.getId().intValue()))
+                .body("content[1].description", equalTo("Каркас 2"))
+                .body("content[1].drawing.id", equalTo(drawing.getId().intValue()));
+    }
+
+    @Test
+    void shouldGetDrawingById() {
+        Drawing drawing = drawingRepository.save(new Drawing(7L, 8L));
+
+        given()
+                .header("Authorization", "Bearer dummy-token")
+                .contentType("application/json")
+        .when()
+                .get("/api/drawing/{id}", drawing.getId())
+        .then()
+                .statusCode(200)
+                .body("id", equalTo(drawing.getId().intValue()))
+                .body("operationId", equalTo(7))
+                .body("factoryId", equalTo(8));
     }
 
 
