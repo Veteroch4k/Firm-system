@@ -1,45 +1,67 @@
 package com.veteroch4k.order.services;
 
 import com.veteroch4k.order.BaseIntegrationTest;
+import com.veteroch4k.order.model.Order;
+import com.veteroch4k.order.model.OrderStatus;
 import com.veteroch4k.order.model.event.OrderReadyEvent;
 import com.veteroch4k.order.repository.OrderRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Duration;
+import java.time.LocalDate;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.Mockito.verify;
 
 public class KafkaConsumerServiceIntegrationTest extends BaseIntegrationTest {
 
-    @MockitoBean
+    @Autowired
     private OrderRepository orderRepository;
 
     @Autowired
     private KafkaTemplate<String, Object> kafkaTemplate;
 
+    @AfterEach
+    void tearDown() {
+        orderRepository.deleteAll();
+    }
 
     @Test
-    void shouldListenOnOrderEvents() {
+    void shouldMarkOrderAsCompleted() {
+        Order saved = orderRepository.save(new Order(
+                10L, 5L, LocalDate.now(), LocalDate.now().plusDays(10), OrderStatus.PENDING
+        ));
 
-        Long orderId = 1L;
-
-        OrderReadyEvent command = new OrderReadyEvent(orderId);
-
-        kafkaTemplate.send("order-ready-events", command);
+        kafkaTemplate.send("order-ready-events", String.valueOf(saved.getId()), new OrderReadyEvent(saved.getId()));
 
         await()
-                .atMost(Duration.ofSeconds(5))
-                .pollDelay(Duration.ofMillis(500))
-                .untilAsserted(() ->
+                .atMost(Duration.ofSeconds(10))
+                .pollInterval(Duration.ofMillis(200))
+                .untilAsserted(() -> {
+                    Order updated = orderRepository.findById(saved.getId()).orElseThrow();
+                    assertThat(updated.getOrderStatus()).isEqualTo(OrderStatus.COMPLETED);
+                });
+    }
 
-                        verify(orderRepository).findById(orderId)
+    @Test
+    void shouldHandleDuplicateOrderReadyEvent() {
+        Order saved = orderRepository.save(new Order(
+                10L, 5L, LocalDate.now(), LocalDate.now().plusDays(10), OrderStatus.PENDING
+        ));
+        OrderReadyEvent event = new OrderReadyEvent(saved.getId());
 
-                );
+        kafkaTemplate.send("order-ready-events", String.valueOf(saved.getId()), event);
+        kafkaTemplate.send("order-ready-events", String.valueOf(saved.getId()), event);
 
-
+        await()
+                .atMost(Duration.ofSeconds(10))
+                .pollInterval(Duration.ofMillis(200))
+                .untilAsserted(() -> {
+                    Order updated = orderRepository.findById(saved.getId()).orElseThrow();
+                    assertThat(updated.getOrderStatus()).isEqualTo(OrderStatus.COMPLETED);
+                });
     }
 }

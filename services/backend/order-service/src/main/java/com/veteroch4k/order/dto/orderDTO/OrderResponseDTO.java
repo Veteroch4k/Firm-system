@@ -2,6 +2,7 @@ package com.veteroch4k.order.dto.orderDTO;
 
 
 import com.veteroch4k.order.model.Order;
+import com.veteroch4k.order.model.OrderStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
@@ -22,13 +23,16 @@ public record OrderResponseDTO(
         LocalDate orderDate,
 
         @Schema(description = "Ориентировочная дата завершения заказа", example = "2026-09-03")
-        LocalDate finishDate
+        LocalDate finishDate,
+
+        @Schema(description = "Текущий статус заказа", example = "PENDING")
+        OrderStatus status
 )
 {
     // Думаю, что избыточно добавлять MapStruct для этого случая, мол, чтобы не было зависимости между DTO и БД
     // что мы тут ничего не должны знать про саму сущность, но, в рамках этого проекта, по моему мнению, это избыточно
     public OrderResponseDTO(Order order) {
         this(order.getId(),  order.getProductId(), order.getProductQuantity(),
-                order.getOrderDate(), order.getFinishDate());
+                order.getOrderDate(), order.getFinishDate(), order.getOrderStatus());
     }
 }

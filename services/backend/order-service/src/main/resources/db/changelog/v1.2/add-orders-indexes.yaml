@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-orders-date-index
+      author: Veteroch4k
+      changes:
+        - createIndex:
+            tableName: orders
+            indexName: idx_orders_order_date
+            columns:
+              - column:
+                  name: order_date

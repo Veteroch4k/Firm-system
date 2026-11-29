@@ -16,5 +16,9 @@ databaseChangeLog:
       relativeToChangelogFile: true
 
   - include:
+      file: v1.2/add-orders-indexes.yaml
+      relativeToChangelogFile: true
+
+  - include:
       file: insert-data.yaml
       relativeToChangelogFile: true

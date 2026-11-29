@@ -15,11 +15,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -59,7 +60,7 @@ public class OrderController {
 
             @Parameter(description = "Размер страницы (максимум 100)")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return service.findPageOrders(PageRequest.of(page, size));
+        return service.findPageOrders(PageRequest.of(page, size, Sort.by("id")));
     }
 
 
@@ -70,16 +71,16 @@ public class OrderController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Требуется авторизация")
     })
-    @PostMapping("")
+    @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public void createOrder(
+    public OrderResponseDTO createOrder(
             @Parameter(description = "Данные для создания заказа")
-            @Valid @RequestBody OrderRequestDTO orderReqest) {
+            @Valid @RequestBody OrderRequestDTO orderRequest) {
 
         log.info("Получен запрос на создание заказа. Product ID: {}, Quantity: {}",
-                orderReqest.productId(), orderReqest.productQuantity());
-        service.createOrder(orderReqest);
+                orderRequest.productId(), orderRequest.productQuantity());
+        return service.createOrder(orderRequest);
     }
 
 
@@ -88,6 +89,7 @@ public class OrderController {
             @ApiResponse(responseCode = "200", description = "Заказы получены"),
             @ApiResponse(responseCode = "400", description = "Некорректные параметры запроса",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Требуется авторизация")
     })
     @GetMapping("/by-date")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
@@ -100,7 +102,7 @@ public class OrderController {
 
             @Parameter(description = "Размер страницы (максимум 100)")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return service.findOrdersByOrderingDate(date, PageRequest.of(page, size));
+        return service.findOrdersByOrderingDate(date, PageRequest.of(page, size, Sort.by("orderDate").descending().and(Sort.by("id").descending())));
     }
 
 
@@ -109,6 +111,7 @@ public class OrderController {
             @ApiResponse(responseCode = "200", description = "Заказы получены"),
             @ApiResponse(responseCode = "400", description = "Некорректные параметры запроса",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Требуется авторизация")
     })
     @GetMapping("/between-dates")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
@@ -126,7 +129,7 @@ public class OrderController {
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
 
         log.debug("Поиск заказов между датами {} и {}. Страница: {}, Размер: {}", start, end, page, size);
-        return service.findByOrdersByDateBetween(start, end, PageRequest.of(page, size));
+        return service.findByOrdersByDateBetween(start, end, PageRequest.of(page, size, Sort.by("orderDate").descending().and(Sort.by("id").descending())));
     }
 
 
@@ -135,6 +138,7 @@ public class OrderController {
             @ApiResponse(responseCode = "200", description = "Заказ найден"),
             @ApiResponse(responseCode = "400", description = "Некорректный ID",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Требуется авторизация"),
             @ApiResponse(responseCode = "404", description = "Заказ с таким ID не существует",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
@@ -142,7 +146,7 @@ public class OrderController {
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public OrderResponseDTO getOrderById(
             @Parameter(description = "Внутренний ID заказа")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
         return service.findOrderById(id);
     }
 }

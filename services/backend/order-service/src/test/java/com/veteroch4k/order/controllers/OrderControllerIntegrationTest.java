@@ -1,8 +1,11 @@
 package com.veteroch4k.order.controllers;
 
 import com.veteroch4k.order.BaseIntegrationTest;
+import com.veteroch4k.order.TestcontainersConfiguration;
 import com.veteroch4k.order.dto.orderDTO.OrderRequestDTO;
 import com.veteroch4k.order.model.Order;
+import com.veteroch4k.order.model.OrderStatus;
+import com.veteroch4k.order.model.event.OrderCreatedEvent;
 import com.veteroch4k.order.repository.OrderRepository;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterEach;
@@ -10,9 +13,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
+import java.util.concurrent.TimeUnit;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class OrderControllerIntegrationTest extends BaseIntegrationTest {
@@ -20,29 +26,45 @@ public class OrderControllerIntegrationTest extends BaseIntegrationTest {
     @Autowired
     private OrderRepository orderRepository;
 
+    @Autowired
+    private TestcontainersConfiguration.TestOrderCreatedListener orderCreatedListener;
+
     @AfterEach
     void tearDown() {
         orderRepository.deleteAll();
+        orderCreatedListener.clear();
     }
 
     @Test
-    void shouldCreateOrderViaHttp() {
+    void shouldCreateOrderViaHttp() throws InterruptedException {
 
         Long productId = 1L;
         Long productQuantity = 10L;
 
         OrderRequestDTO requestDTO = new OrderRequestDTO(productId, productQuantity);
 
-        given()
+        Integer createdOrderId = given()
                 .header("Authorization", "Bearer dummy-token")
                 .contentType(ContentType.JSON)
                 .body(requestDTO)
         .when()
                 .post("/api/order")
         .then()
-                .statusCode(201);
+                .statusCode(201)
+                .body("orderId", notNullValue())
+                .body("productId", equalTo(productId.intValue()))
+                .body("productQuantity", equalTo(productQuantity.intValue()))
+                .body("status", equalTo("PENDING"))
+                .extract()
+                .path("orderId");
 
         assertEquals(1, orderRepository.count());
+
+        OrderCreatedEvent event = orderCreatedListener.poll(10, TimeUnit.SECONDS);
+        assertThat(event).isNotNull();
+        assertThat(event.orderId()).isEqualTo(createdOrderId.longValue());
+        assertThat(event.productId()).isEqualTo(productId);
+        assertThat(event.productQuantity()).isEqualTo(productQuantity);
     }
 
     @Test
@@ -51,25 +73,29 @@ public class OrderControllerIntegrationTest extends BaseIntegrationTest {
         Long productId = 5L;
         Long productQuantity = 10L;
 
-        Order oldOrder = new Order();
-        oldOrder.setProductId(1L);
-        oldOrder.setProductQuantity(productQuantity);
-        oldOrder.setOrderDate(LocalDate.now().minusDays(10));
-        oldOrder.setFinishDate(LocalDate.now());
+        Order oldOrder = new Order(
+                1L,
+                productQuantity,
+                LocalDate.now().minusDays(10),
+                LocalDate.now(),
+                OrderStatus.COMPLETED
+        );
 
+        Order validOrder = new Order(
+                productId,
+                productQuantity,
+                LocalDate.now().minusDays(1),
+                LocalDate.now(),
+                OrderStatus.COMPLETED
+        );
 
-        Order validOrder = new Order();
-        validOrder.setProductId(productId);
-        validOrder.setProductQuantity(productQuantity);
-        validOrder.setOrderDate(LocalDate.now().minusDays(1));
-        validOrder.setFinishDate(LocalDate.now());
-
-
-        Order validYounger = new Order();
-        validYounger.setProductId(2L);
-        validYounger.setProductQuantity(productQuantity);
-        validYounger.setOrderDate(LocalDate.now().plusDays(10));
-        validYounger.setFinishDate(LocalDate.now().plusDays(11));
+        Order validYounger = new Order(
+                2L,
+                productQuantity,
+                LocalDate.now().plusDays(10),
+                LocalDate.now().plusDays(11),
+                OrderStatus.COMPLETED
+        );
 
 
         String startDate = LocalDate.now().minusDays(5).toString();

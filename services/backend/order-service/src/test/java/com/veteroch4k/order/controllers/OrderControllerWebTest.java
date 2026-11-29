@@ -57,12 +57,12 @@ public class OrderControllerWebTest {
     }
 
     @Test
-    void shouldReturn400WhenBadPageWhenCreateOrderWithNegativeQuantity() throws Exception {
+    void shouldReturn400WhenCreateOrderWithNegativeQuantity() throws Exception {
 
         String invalidJson = """
                 {
                 "productId": 1,
-                "quantity": -1
+                "productQuantity": -1
                 }
                 """;
 
@@ -87,7 +87,7 @@ public class OrderControllerWebTest {
     }
 
     @Test
-    void shouldReturn400WhengetOrdersByDateRangeWithInvalidDates() throws Exception {
+    void shouldReturn400WhenGetOrdersByDateRangeWithInvalidDates() throws Exception {
 
 
         String start = "2026-08-30";
@@ -106,7 +106,7 @@ public class OrderControllerWebTest {
     }
 
     @Test
-    void ShouldReturn400WhenGetOrderByIdWithInvalidId() throws Exception {
+    void shouldReturn400WhenGetOrderByIdWithInvalidId() throws Exception {
         mockMvc.perform(
                 get("/api/order/{id}", "-1")
 
@@ -116,7 +116,16 @@ public class OrderControllerWebTest {
     }
 
     @Test
-    void ShouldReturn404WhenGetOrderByIdNoExists() throws Exception {
+    void shouldReturn400WhenGetOrderByIdWithZeroId() throws Exception {
+        mockMvc.perform(
+                get("/api/order/{id}", "0")
+        ).andExpectAll(
+                status().isBadRequest()
+        );
+    }
+
+    @Test
+    void shouldReturn404WhenGetOrderByIdNotExists() throws Exception {
 
         Long id = 1L;
 

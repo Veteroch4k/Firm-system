@@ -86,4 +86,24 @@ public class OrderControllerSecurityTest {
 
     }
 
+    @Test
+    void shouldAccessWhenAdminGetOrders() throws Exception {
+        mockMvc.perform(
+                get("/api/order/all")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+        ).andExpect(
+                status().isOk()
+        );
+    }
+
+    @Test
+    void shouldDenyAccess403WhenNoRoleGetOrders() throws Exception {
+        mockMvc.perform(
+                get("/api/order/all")
+                        .with(jwt())
+        ).andExpect(
+                status().isForbidden()
+        );
+    }
+
 }
