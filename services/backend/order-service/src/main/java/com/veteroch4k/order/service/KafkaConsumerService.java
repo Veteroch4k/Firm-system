@@ -14,8 +14,9 @@ public class KafkaConsumerService {
     private final OrderService orderService;
 
     @KafkaListener(
-            topics = "order-ready-events",
-            groupId = "order-ready-group")
+            topics = "${app.kafka.topics.order-ready-events:order-ready-events}",
+            groupId = "${app.kafka.groups.order-ready:order-ready-group}"
+    )
     public void listenOnOrderEvents(OrderReadyEvent event) {
 
         log.info("Получено событие OrderReadyEvent: orderId={}", event.orderId());

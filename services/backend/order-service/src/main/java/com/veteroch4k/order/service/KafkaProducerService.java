@@ -1,8 +1,7 @@
 package com.veteroch4k.order.service;
 
-import com.veteroch4k.order.model.event.OrderCreatedEvent;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -10,32 +9,24 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-@Service
 @Slf4j
+@Service
+@RequiredArgsConstructor
 public class KafkaProducerService {
 
   private final KafkaTemplate<String, Object> kafkaTemplate;
-  private final String orderTopicName;
 
-  public KafkaProducerService(
-          KafkaTemplate<String, Object> kafkaTemplate,
-          @Value("${app.kafka.topics.order-events:order-events}") String orderTopicName)
-  {
-    this.kafkaTemplate = kafkaTemplate;
-    this.orderTopicName = orderTopicName;
-  }
+  public void send(String topic, String key, Object payload) {
 
-  public void sendOrderCreatedEvent(OrderCreatedEvent event) {
     try {
-      kafkaTemplate.send(orderTopicName, String.valueOf(event.orderId()), event)
-              .get(10, TimeUnit.SECONDS);
-      log.info("Событие OrderCreatedEvent отправлено: orderId={}", event.orderId());
+      kafkaTemplate.send(topic, key, payload).get(10, TimeUnit.SECONDS);
+      log.info("Сообщение отправлено в topic={}, key={}", topic, key);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException("Прервана отправка OrderCreatedEvent для orderId=" + event.orderId(), e);
+      throw new IllegalStateException("Прервана отправка в topic=" + topic + ", key=" + key, e);
     } catch (ExecutionException | TimeoutException e) {
-      throw new IllegalStateException("Ошибка отправки OrderCreatedEvent для orderId=" + event.orderId(), e);
+      throw new IllegalStateException("Ошибка отправки в topic=" + topic + ", key=" + key, e);
     }
-  }
 
+  }
 }

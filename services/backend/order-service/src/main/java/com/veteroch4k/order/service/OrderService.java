@@ -21,7 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class OrderService {
 
-  private final KafkaProducerService kafkaProducerService;
+  private final OutboxService outboxService;
+
   private final OrderRepository orderRepository;
 
 
@@ -75,20 +76,11 @@ public class OrderService {
 
     orderRepository.save(order);
 
-
-
-    log.info("Заказ успешно сохранен в БД. ID: {}", order.getId());
-
-
     OrderCreatedEvent event = new OrderCreatedEvent(order.getId(), order.getProductId(), order.getProductQuantity());
 
-    kafkaProducerService.sendOrderCreatedEvent(event); /** Кафка внутри транзакции... пум пурум */
-
-    log.debug("Событие OrderCreatedEvent отправлено в Kafka: {}", event);
+    outboxService.saveOrderCreatedEvent(event);
 
     return new OrderResponseDTO(order);
-
-
   }
 
   @Transactional(readOnly = false)

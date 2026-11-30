@@ -5,18 +5,24 @@ import com.veteroch4k.order.TestcontainersConfiguration;
 import com.veteroch4k.order.dto.orderDTO.OrderRequestDTO;
 import com.veteroch4k.order.model.Order;
 import com.veteroch4k.order.model.OrderStatus;
+import com.veteroch4k.order.model.OutboxEvent;
+import com.veteroch4k.order.model.OutboxStatus;
 import com.veteroch4k.order.model.event.OrderCreatedEvent;
 import com.veteroch4k.order.repository.OrderRepository;
+import com.veteroch4k.order.repository.OutboxEventRepository;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,10 +33,14 @@ public class OrderControllerIntegrationTest extends BaseIntegrationTest {
     private OrderRepository orderRepository;
 
     @Autowired
+    private OutboxEventRepository outboxEventRepository;
+
+    @Autowired
     private TestcontainersConfiguration.TestOrderCreatedListener orderCreatedListener;
 
     @AfterEach
     void tearDown() {
+        outboxEventRepository.deleteAll();
         orderRepository.deleteAll();
         orderCreatedListener.clear();
     }
@@ -65,6 +75,16 @@ public class OrderControllerIntegrationTest extends BaseIntegrationTest {
         assertThat(event.orderId()).isEqualTo(createdOrderId.longValue());
         assertThat(event.productId()).isEqualTo(productId);
         assertThat(event.productQuantity()).isEqualTo(productQuantity);
+
+        await()
+                .atMost(Duration.ofSeconds(5))
+                .pollInterval(Duration.ofMillis(100))
+                .untilAsserted(() -> {
+                    List<OutboxEvent> events = outboxEventRepository.findAll();
+                    assertThat(events).hasSize(1);
+                    assertThat(events.getFirst().getStatus()).isEqualTo(OutboxStatus.SENT);
+                    assertThat(events.getFirst().getSentAt()).isNotNull();
+                });
     }
 
     @Test

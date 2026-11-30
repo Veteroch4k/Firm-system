@@ -52,3 +52,7 @@ spring:
 eureka:
   client:
     enabled: false
+
+app:
+  outbox:
+    poll-delay-ms: 200
