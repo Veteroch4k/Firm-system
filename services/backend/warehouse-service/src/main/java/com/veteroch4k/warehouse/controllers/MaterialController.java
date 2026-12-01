@@ -14,10 +14,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -57,7 +58,7 @@ public class MaterialController {
 
             @Parameter(description = "Размер страницы (максимум 100)")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return materialService.findAllMaterials(PageRequest.of(page, size));
+        return materialService.findAllMaterials(PageRequest.of(page, size, Sort.by("id")));
     }
 
     @Operation(summary = "Получить данные о конкретном материале")
@@ -73,7 +74,7 @@ public class MaterialController {
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public MaterialResponse getMaterial(
             @Parameter(description = "ID искомого материала")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
 
         return materialService.findMaterialById(id);
 
@@ -88,7 +89,7 @@ public class MaterialController {
             @ApiResponse(responseCode = "403", description = "Недостаточно прав для выполнения операции",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
-    @PostMapping("")
+    @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     public MaterialResponse createMaterial(
@@ -98,10 +99,10 @@ public class MaterialController {
         return materialService.saveMaterial(materialRequest);
     }
 
-    @Operation(summary = "Обновление данных о материала")
+    @Operation(summary = "Обновление данных о материале")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "202", description = "Данные обновлены"),
-            @ApiResponse(responseCode = "400", description = "Невалидныек входные данные",
+            @ApiResponse(responseCode = "204", description = "Данные обновлены"),
+            @ApiResponse(responseCode = "400", description = "Невалидные входные данные",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Требуется авторизация"),
             @ApiResponse(responseCode = "403", description = "Недостаточно прав для выполнения операции",
@@ -114,7 +115,7 @@ public class MaterialController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateMaterial(
             @Parameter(description = "ID обновляемого материала")
-            @PathVariable @PositiveOrZero Long id,
+            @PathVariable @Positive Long id,
 
             @Parameter(description = "Данные для обновления")
             @RequestBody @Valid MaterialRequest materialRequest) {
@@ -128,7 +129,7 @@ public class MaterialController {
             @ApiResponse(responseCode = "400", description = "Передан невалидный ID",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Требуется авторизация"),
-            @ApiResponse(responseCode = "403", description = "недостаточно прав для выполнения операции",
+            @ApiResponse(responseCode = "403", description = "Недостаточно прав для выполнения операции",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "404", description = "Материал по заданному ID не найден",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -138,7 +139,7 @@ public class MaterialController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteMaterial(
             @Parameter(description = "ID удаляемого материала")
-            @PathVariable @PositiveOrZero Long id
+            @PathVariable @Positive Long id
     ) {
         materialService.deleteMaterialById(id);
     }

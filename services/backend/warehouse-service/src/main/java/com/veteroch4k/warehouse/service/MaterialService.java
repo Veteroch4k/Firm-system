@@ -8,24 +8,23 @@ import com.veteroch4k.warehouse.repositories.MaterialRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class MaterialService {
 
 
     private final MaterialRepository materialRepository;
 
 
-    public Page<MaterialResponse> findAllMaterials(PageRequest of) {
+    public Page<MaterialResponse> findAllMaterials(Pageable pageable) {
 
-        Page<Material> materials = materialRepository.findAll(of);
-
-        return materials.map(this::materialToResponse);
+        return materialRepository.findAll(pageable).map(this::toResponse);
 
     }
 
@@ -39,11 +38,11 @@ public class MaterialService {
 
         });
 
-        return materialToResponse(material);
+        return toResponse(material);
 
     }
 
-    @Transactional
+    @Transactional(readOnly = false)
     public void updateMaterialById(Long id, MaterialRequest materialRequest) {
 
         Material material = materialRepository.findById(id)
@@ -59,16 +58,16 @@ public class MaterialService {
 
     }
 
+    @Transactional(readOnly = false)
     public MaterialResponse saveMaterial(MaterialRequest materialRequest) {
 
-        Material material = new Material();
-        material.setName(materialRequest.name());
+        Material material = new Material(materialRequest.name());
 
-        return materialToResponse(materialRepository.save(material));
+        return toResponse(materialRepository.save(material));
 
     }
 
-    @Transactional
+    @Transactional(readOnly = false)
     public void deleteMaterialById(Long id) {
 
         Material material = materialRepository.findById(id)
@@ -82,7 +81,7 @@ public class MaterialService {
     }
 
 
-    private MaterialResponse materialToResponse(Material material) {
+    private MaterialResponse toResponse(Material material) {
 
         return new MaterialResponse(
                 material.getId(),

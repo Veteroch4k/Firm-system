@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
@@ -61,7 +61,16 @@ public class MaterialControllerWebTest {
     }
 
     @Test
-    void shouldReturn404WhenNoFoundGetMaterial() throws Exception {
+    void shouldReturn400WhenZeroIdGetMaterial() throws Exception {
+        mockMvc.perform(
+                get("/api/material/{id}", 0L)
+        ).andExpect(
+                status().isBadRequest()
+        );
+    }
+
+    @Test
+    void shouldReturn404WhenNotFoundGetMaterial() throws Exception {
         Long id = 1L;
 
         when(materialService.findMaterialById(id)).thenThrow(new ResourceNotFoundException(""));
@@ -76,9 +85,9 @@ public class MaterialControllerWebTest {
     @Test
     void shouldReturn400WhenNotValidDataCreateMaterial() throws Exception {
 
-        String BlankString = "";
+        String blankString = "";
 
-        MaterialRequest request = new MaterialRequest(BlankString);
+        MaterialRequest request = new MaterialRequest(blankString);
 
         String requestJson = objectMapper.writeValueAsString(request);
 
@@ -121,12 +130,12 @@ public class MaterialControllerWebTest {
 
         MaterialRequest request = new MaterialRequest(blankName);
 
-        String requeestJson = objectMapper.writeValueAsString(request);
+        String requestJson = objectMapper.writeValueAsString(request);
 
         mockMvc.perform(
                 put("/api/material/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(requeestJson)
+                        .content(requestJson)
         ).andExpect(
                 status().isBadRequest()
         );
@@ -134,7 +143,7 @@ public class MaterialControllerWebTest {
     }
 
     @Test
-    void shouldReturn404WhenNoFoundUpdateMaterial() throws Exception {
+    void shouldReturn404WhenNotFoundUpdateMaterial() throws Exception {
         Long id = 1L;
         String name = "Test";
 
@@ -169,7 +178,7 @@ public class MaterialControllerWebTest {
     }
 
     @Test
-    void shouldReturn404WhenNoFoundDeleteMaterial() throws Exception {
+    void shouldReturn404WhenNotFoundDeleteMaterial() throws Exception {
         Long id = 1L;
 
         doThrow(new ResourceNotFoundException(""))

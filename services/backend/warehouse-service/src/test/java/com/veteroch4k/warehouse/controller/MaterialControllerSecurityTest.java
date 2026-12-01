@@ -30,12 +30,30 @@ public class MaterialControllerSecurityTest {
     private MaterialService materialService;
 
     @Autowired
-    private MockMvc mvc;
+    private ObjectMapper objectMapper;
 
     @Autowired
-    private ObjectMapper objectMapper;
-    @Autowired
     private MockMvc mockMvc;
+
+    @Test
+    void shouldAccessGetMaterialsForUser() throws Exception {
+        mockMvc.perform(
+                get("/api/material/all")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+        ).andExpect(
+                status().isOk()
+        );
+    }
+
+    @Test
+    void shouldDenyAccess403WhenNoRoleGetMaterials() throws Exception {
+        mockMvc.perform(
+                get("/api/material/all")
+                        .with(jwt())
+        ).andExpect(
+                status().isForbidden()
+        );
+    }
 
     @Test
     void shouldAccessGetMaterials() throws Exception {
