@@ -13,6 +13,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 
@@ -42,8 +43,8 @@ public class ToolAccountingServiceTest {
         Long quantity = 10L;
         Long factoryId = 2L;
 
-        ToolType toolType = new ToolType();
-        toolType.setId(toolTypeId);
+        ToolType toolType = new ToolType("Молоток", null);
+        ReflectionTestUtils.setField(toolType, "id", toolTypeId);
 
         when(toolTypeRepository.getReferenceById(toolTypeId)).thenReturn(toolType);
 
@@ -53,14 +54,12 @@ public class ToolAccountingServiceTest {
 
         ToolAccounting toolAccounting = toolAccountingCaptor.getValue();
 
-        assertEquals(toolAccounting.getToolType().getId(), toolTypeId);
-        assertEquals(toolAccounting.getQuantity(), quantity);
-        assertEquals(toolAccounting.getType(), MovementType.INCOME);
-        assertEquals(toolAccounting.getFactoryId(), factoryId);
-        assertEquals(toolAccounting.getEmployeeId(), 1L);
-        assertEquals(toolAccounting.getDate(), LocalDate.now());
-
-
+        assertEquals(toolTypeId, toolAccounting.getToolType().getId());
+        assertEquals(quantity, toolAccounting.getQuantity());
+        assertEquals(MovementType.INCOME, toolAccounting.getType());
+        assertEquals(factoryId, toolAccounting.getFactoryId());
+        assertEquals(1L, toolAccounting.getEmployeeId());
+        assertEquals(LocalDate.now(), toolAccounting.getDate());
     }
 
     @Test
@@ -69,8 +68,8 @@ public class ToolAccountingServiceTest {
         Long quantity = 10L;
         Long factoryId = 2L;
 
-        ToolType toolType = new ToolType();
-        toolType.setId(toolTypeId);
+        ToolType toolType = new ToolType("Молоток", null);
+        ReflectionTestUtils.setField(toolType, "id", toolTypeId);
 
         when(toolTypeRepository.getReferenceById(toolTypeId)).thenReturn(toolType);
 
@@ -80,15 +79,11 @@ public class ToolAccountingServiceTest {
 
         ToolAccounting toolAccounting = toolAccountingCaptor.getValue();
 
-        assertEquals(toolAccounting.getToolType().getId(), toolTypeId);
-        assertEquals(toolAccounting.getQuantity(), quantity);
-        assertEquals(toolAccounting.getType(), MovementType.OUTCOME);
-        assertEquals(toolAccounting.getFactoryId(), factoryId);
-        assertEquals(toolAccounting.getEmployeeId(), 1L);
-        assertEquals(toolAccounting.getDate(), LocalDate.now());
-
-
+        assertEquals(toolTypeId, toolAccounting.getToolType().getId());
+        assertEquals(quantity, toolAccounting.getQuantity());
+        assertEquals(MovementType.OUTCOME, toolAccounting.getType());
+        assertEquals(factoryId, toolAccounting.getFactoryId());
+        assertEquals(1L, toolAccounting.getEmployeeId());
+        assertEquals(LocalDate.now(), toolAccounting.getDate());
     }
-
-
 }

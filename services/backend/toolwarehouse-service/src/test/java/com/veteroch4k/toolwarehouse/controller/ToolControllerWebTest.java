@@ -1,6 +1,5 @@
 package com.veteroch4k.toolwarehouse.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.veteroch4k.firm.starter.exceptions.GlobalExceptionHandler;
 import com.veteroch4k.firm.starter.exceptions.ResourceNotFoundException;
 import com.veteroch4k.toolwarehouse.controllers.ToolController;
@@ -14,6 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
@@ -63,7 +63,16 @@ public class ToolControllerWebTest {
     }
 
     @Test
-    void shouldReturn404WhenNoFoundGetToolById() throws Exception {
+    void shouldReturn400WhenZeroIdGetToolById() throws Exception {
+        mockMvc.perform(
+                get("/api/tool/{id}", 0L)
+        ).andExpect(
+                status().isBadRequest()
+        );
+    }
+
+    @Test
+    void shouldReturn404WhenNotFoundGetToolById() throws Exception {
 
         Long id = 10L;
 

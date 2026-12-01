@@ -11,7 +11,6 @@ import com.veteroch4k.toolwarehouse.repositories.ToolTypeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ToolService {
 
     private final ToolRepository toolRepository;
@@ -26,11 +26,9 @@ public class ToolService {
     private final ToolMapper toolMapper;
 
 
-    public Page<ToolResponse> findAllTools(PageRequest of) {
+    public Page<ToolResponse> findAllTools(Pageable pageable) {
 
-        Page<Tool> tools = toolRepository.findAllWithTypes(of);
-
-        return tools.map(toolMapper::toToolResponse);
+        return toolRepository.findAllWithTypes(pageable).map(toolMapper::toToolResponse);
 
     }
 
@@ -44,14 +42,12 @@ public class ToolService {
         return toolMapper.toToolResponse(tool);
     }
 
-    public Page<ToolResponse> findToolsByToolTypeName(String name, Pageable of) {
+    public Page<ToolResponse> findToolsByToolTypeName(String name, Pageable pageable) {
 
-        Page<Tool> tools = toolRepository.findAllByToolType_Name(name, of);
-
-        return tools.map(toolMapper::toToolResponse);
+        return toolRepository.findAllByToolType_Name(name, pageable).map(toolMapper::toToolResponse);
     }
 
-    @Transactional
+    @Transactional(readOnly = false)
     public ToolResponse createTool(ToolRequest toolRequest) {
 
         ToolType toolType = toolTypeRepository.findById(toolRequest.toolTypeId())
@@ -61,14 +57,13 @@ public class ToolService {
 
                 });
 
-        Tool tool = new Tool();
-        tool.setToolType(toolType);
+        Tool tool = new Tool(toolType);
 
         return toolMapper.toToolResponse(toolRepository.save(tool));
 
     }
 
-    @Transactional
+    @Transactional(readOnly = false)
     public void updateTool(Long id, ToolRequest toolRequest) {
 
         Tool tool = toolRepository.findById(id).orElseThrow(() -> {
@@ -85,7 +80,7 @@ public class ToolService {
 
     }
 
-    @Transactional
+    @Transactional(readOnly = false)
     public void deleteTool(Long id) {
 
         log.info("Запрос на удаление инструмента с ID: {}", id);

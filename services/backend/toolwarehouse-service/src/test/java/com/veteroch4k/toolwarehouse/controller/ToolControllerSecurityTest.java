@@ -245,5 +245,24 @@ public class ToolControllerSecurityTest {
 
     }
 
+    @Test
+    void shouldAccessGetToolsForUser() throws Exception {
+        mockMvc.perform(
+                get("/api/tool/all")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+        ).andExpect(
+                status().isOk()
+        );
+    }
+
+    @Test
+    void shouldDenyAccess403WhenNoRoleGetTools() throws Exception {
+        mockMvc.perform(
+                get("/api/tool/all")
+                        .with(jwt())
+        ).andExpect(
+                status().isForbidden()
+        );
+    }
 
 }
