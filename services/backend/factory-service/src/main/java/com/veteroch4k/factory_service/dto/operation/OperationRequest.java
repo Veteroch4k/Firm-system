@@ -14,7 +14,7 @@ public record OperationRequest(
         Long duration,
 
         @Schema(description = "Идентификатор фабрики")
-        @PositiveOrZero @NotNull
+        @Positive @NotNull
         Long factoryId
 ) {
 }

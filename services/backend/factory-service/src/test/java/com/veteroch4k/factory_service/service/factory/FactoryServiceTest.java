@@ -1,7 +1,7 @@
 package com.veteroch4k.factory_service.service.factory;
 
 import com.veteroch4k.factory_service.mappers.FactoryMapper;
-import com.veteroch4k.factory_service.repository.FactoryRepository;
+import com.veteroch4k.factory_service.repository.factories.FactoryRepository;
 import com.veteroch4k.factory_service.services.FactoryService;
 import com.veteroch4k.firm.starter.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ public class FactoryServiceTest {
 
         Long id = 1L;
 
-        when(factoryRepository.findFactoryById(id)).thenReturn(Optional.empty());
+        when(factoryRepository.findWithOperationsById(id)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> factoryService.findFactoryById(id));
 

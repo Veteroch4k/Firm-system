@@ -1,27 +1,31 @@
-package com.veteroch4k.factory_service.models;
+package com.veteroch4k.factory_service.models.factories;
 
-
-import jakarta.persistence.*;
-
-import java.util.ArrayList;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
-@AllArgsConstructor
+import com.veteroch4k.factory_service.models.operations.Operation;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
+
 @NoArgsConstructor
-@Data
+@Getter
 @Entity
 @Table(name = "factories")
 public class Factory {
+
+  public Factory(String name) {
+    this.name = name;
+  }
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @Column(nullable = false)
   private String name;
 
+  @BatchSize(size = 20)
   @OneToMany(mappedBy = "factory",fetch = FetchType.LAZY)
   private List<Operation> operations;
 

@@ -1,6 +1,6 @@
 package com.veteroch4k.factory_service.models.commands;
 
-import com.veteroch4k.factory_service.models.RequiredTools;
+import com.veteroch4k.factory_service.models.operations.RequiredTools;
 
 import java.util.List;
 

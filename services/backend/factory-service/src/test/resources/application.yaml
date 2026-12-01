@@ -41,10 +41,11 @@ spring:
 
 
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
       naming:
-        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     show-sql: true
     properties:
       hibernate:
@@ -54,6 +55,10 @@ spring:
   sql:
     init:
       mode: never
+
+app:
+  outbox:
+    poll-delay-ms: 100
 
 eureka:
   client:

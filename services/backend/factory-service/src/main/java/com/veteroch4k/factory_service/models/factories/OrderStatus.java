@@ -1,4 +1,4 @@
-package com.veteroch4k.factory_service.models;
+package com.veteroch4k.factory_service.models.factories;
 
 public enum OrderStatus {
     PENDING_RESOURCES,

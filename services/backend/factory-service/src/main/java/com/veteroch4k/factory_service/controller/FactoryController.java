@@ -12,10 +12,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,7 +50,7 @@ public class FactoryController {
 
             @Parameter(description = "Размер страницы (максимум 100)")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return factoryService.findAllFactories(PageRequest.of(page, size));
+        return factoryService.findAllFactories(PageRequest.of(page, size, Sort.by("id")));
     }
 
     @Operation(summary = "Получить инфу о конкретной фабрике")
@@ -65,7 +66,7 @@ public class FactoryController {
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public FactoryResponse getFactory(
             @Parameter(description = "ID искомой фабрики")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
 
         return factoryService.findFactoryById(id);
     }

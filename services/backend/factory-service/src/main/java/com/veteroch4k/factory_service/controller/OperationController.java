@@ -14,10 +14,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -57,7 +58,7 @@ public class OperationController {
 
             @Parameter(description = "Размер страницы (максимум 100)")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return operationService.findAllOperations(PageRequest.of(page, size));
+        return operationService.findAllOperations(PageRequest.of(page, size, Sort.by("id")));
     }
 
     @Operation(summary = "Получить инфу о конкретной операции")
@@ -74,7 +75,7 @@ public class OperationController {
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public OperationResponse operationById(
             @Parameter(description = "ID искомой операции")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
 
         return operationService.findOperationById(id);
 
@@ -109,7 +110,7 @@ public class OperationController {
             @ApiResponse(responseCode = "401", description = "Требуется авторизация"),
             @ApiResponse(responseCode = "403", description = "Недостаточно прав для выполнения операции",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Ошибка внешнего ключа или ишли передан ID несуществующий операции",
+            @ApiResponse(responseCode = "404", description = "Ошибка внешнего ключа или передан ID несуществующей операции",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PutMapping("/{id}")
@@ -117,7 +118,7 @@ public class OperationController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateOperation(
             @Parameter(description = "ID обновляемой операции")
-            @PathVariable @PositiveOrZero Long id,
+            @PathVariable @Positive Long id,
 
             @Parameter(description = "Данные для обновления")
             @RequestBody @Valid OperationRequest operation) {
@@ -136,7 +137,7 @@ public class OperationController {
             @ApiResponse(responseCode = "401", description = "Требуется авторизация"),
             @ApiResponse(responseCode = "403", description = "Недостаточно прав для выполнения операции",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Передан ID несуществующий операции",
+            @ApiResponse(responseCode = "404", description = "Передан ID несуществующей операции",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @DeleteMapping("/{id}")
@@ -144,7 +145,7 @@ public class OperationController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteOperation(
             @Parameter(description = "ID удаляемой операции")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
         operationService.deleteOperation(id);
     }
 
