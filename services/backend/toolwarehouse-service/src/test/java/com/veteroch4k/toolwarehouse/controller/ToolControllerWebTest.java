@@ -2,9 +2,9 @@ package com.veteroch4k.toolwarehouse.controller;
 
 import com.veteroch4k.firm.starter.exceptions.GlobalExceptionHandler;
 import com.veteroch4k.firm.starter.exceptions.ResourceNotFoundException;
-import com.veteroch4k.toolwarehouse.controllers.ToolController;
+import com.veteroch4k.toolwarehouse.controller.ToolController;
 import com.veteroch4k.toolwarehouse.dto.ToolRequest;
-import com.veteroch4k.toolwarehouse.services.ToolService;
+import com.veteroch4k.toolwarehouse.service.ToolService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;

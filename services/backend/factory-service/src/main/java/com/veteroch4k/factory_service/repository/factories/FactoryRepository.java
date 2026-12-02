@@ -1,6 +1,6 @@
 package com.veteroch4k.factory_service.repository.factories;
 
-import com.veteroch4k.factory_service.models.factories.Factory;
+import com.veteroch4k.factory_service.model.factories.Factory;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 

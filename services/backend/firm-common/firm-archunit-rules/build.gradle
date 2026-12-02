@@ -1,0 +1,29 @@
+plugins {
+	id 'java-library'
+	id 'maven-publish'
+}
+
+group = 'com.veteroch4k.firm.arch'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	api 'com.tngtech.archunit:archunit-junit6:1.5.1'
+}
+
+publishing {
+	publications {
+		mavenJava(MavenPublication) {
+			from components.java
+		}
+	}
+}

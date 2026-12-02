@@ -11,8 +11,8 @@ spring:
           default-filters:
             - name: RequestRateLimiter
               args:
-                redis-rate-limiter.replenishRate: 10
-                redis-rate-limiter.burstCapacity: 20
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 5
                 key-resolver: "#{@userKeyResolver}"
           routes:
             - id: test_route

@@ -1,6 +1,6 @@
 package com.veteroch4k.factory_service.repository.factories;
 
-import com.veteroch4k.factory_service.models.factories.FactoryOrder;
+import com.veteroch4k.factory_service.model.factories.FactoryOrder;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;

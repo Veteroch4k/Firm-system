@@ -1,6 +1,6 @@
 package com.veteroch4k.employers;
 
-import com.veteroch4k.employers.models.events.OrderReadyEvent;
+import com.veteroch4k.employers.model.events.OrderReadyEvent;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;

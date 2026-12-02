@@ -1,6 +1,6 @@
 package com.veteroch4k.warehouse.service.kafka;
 
-import com.veteroch4k.warehouse.models.commands.MaterialReservationCommand;
+import com.veteroch4k.warehouse.model.commands.MaterialReservationCommand;
 import com.veteroch4k.warehouse.service.ReservationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

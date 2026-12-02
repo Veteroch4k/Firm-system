@@ -1,8 +1,8 @@
 package com.veteroch4k.warehouse.service.outbox;
 
-import com.veteroch4k.warehouse.models.OutboxEvent;
-import com.veteroch4k.warehouse.models.events.MaterialReservedEvent;
-import com.veteroch4k.warehouse.repositories.OutboxEventRepository;
+import com.veteroch4k.warehouse.model.OutboxEvent;
+import com.veteroch4k.warehouse.model.events.MaterialReservedEvent;
+import com.veteroch4k.warehouse.repository.OutboxEventRepository;
 import com.veteroch4k.warehouse.service.kafka.KafkaProducerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

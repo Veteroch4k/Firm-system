@@ -1,8 +1,8 @@
 package com.veteroch4k.warehouse.service.outbox;
 
-import com.veteroch4k.warehouse.models.OutboxEvent;
-import com.veteroch4k.warehouse.models.events.MaterialReservedEvent;
-import com.veteroch4k.warehouse.repositories.OutboxEventRepository;
+import com.veteroch4k.warehouse.model.OutboxEvent;
+import com.veteroch4k.warehouse.model.events.MaterialReservedEvent;
+import com.veteroch4k.warehouse.repository.OutboxEventRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;

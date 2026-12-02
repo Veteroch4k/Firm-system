@@ -1,6 +1,6 @@
 package com.veteroch4k.factory_service.repository.operations;
 
-import com.veteroch4k.factory_service.models.operations.Operation;
+import com.veteroch4k.factory_service.model.operations.Operation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;

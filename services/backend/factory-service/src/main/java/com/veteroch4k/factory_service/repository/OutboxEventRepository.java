@@ -1,6 +1,6 @@
 package com.veteroch4k.factory_service.repository;
 
-import com.veteroch4k.factory_service.models.outbox.OutboxEvent;
+import com.veteroch4k.factory_service.model.outbox.OutboxEvent;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.repository.query.Param;

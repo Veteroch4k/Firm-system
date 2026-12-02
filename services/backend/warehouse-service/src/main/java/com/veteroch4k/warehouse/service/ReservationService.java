@@ -1,11 +1,11 @@
 package com.veteroch4k.warehouse.service;
 
-import com.veteroch4k.warehouse.models.FactoryMaterials;
-import com.veteroch4k.warehouse.models.ProcessedOrder;
-import com.veteroch4k.warehouse.models.commands.MaterialReservationCommand;
-import com.veteroch4k.warehouse.models.commands.RequiredMaterial;
-import com.veteroch4k.warehouse.models.events.MaterialReservedEvent;
-import com.veteroch4k.warehouse.repositories.ProcessedOrderRepository;
+import com.veteroch4k.warehouse.model.FactoryMaterials;
+import com.veteroch4k.warehouse.model.ProcessedOrder;
+import com.veteroch4k.warehouse.model.commands.MaterialReservationCommand;
+import com.veteroch4k.warehouse.model.commands.RequiredMaterial;
+import com.veteroch4k.warehouse.model.events.MaterialReservedEvent;
+import com.veteroch4k.warehouse.repository.ProcessedOrderRepository;
 import com.veteroch4k.warehouse.service.outbox.OutboxService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

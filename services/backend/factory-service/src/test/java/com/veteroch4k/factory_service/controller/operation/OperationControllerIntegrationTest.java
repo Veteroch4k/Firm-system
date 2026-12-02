@@ -2,8 +2,8 @@ package com.veteroch4k.factory_service.controller.operation;
 
 import com.veteroch4k.factory_service.BaseIntegrationTest;
 import com.veteroch4k.factory_service.dto.operation.OperationRequest;
-import com.veteroch4k.factory_service.models.factories.Factory;
-import com.veteroch4k.factory_service.models.operations.Operation;
+import com.veteroch4k.factory_service.model.factories.Factory;
+import com.veteroch4k.factory_service.model.operations.Operation;
 import com.veteroch4k.factory_service.repository.factories.FactoryRepository;
 import com.veteroch4k.factory_service.repository.operations.OperationRepository;
 import org.junit.jupiter.api.AfterEach;

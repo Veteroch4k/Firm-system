@@ -51,7 +51,7 @@ jobs:
             global:
               - 'build.gradle'
               - 'settings.gradle'
-              - 'services/backend/firm-common-spring-boot-starter/**'
+              - 'services/backend/firm-common/**'
   test:
     needs: changes
     runs-on: self-hosted

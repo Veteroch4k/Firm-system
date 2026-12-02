@@ -2,11 +2,11 @@ package com.veteroch4k.employers.service;
 
 import com.veteroch4k.employers.BaseIntegrationTest;
 import com.veteroch4k.employers.TestContainerCfg;
-import com.veteroch4k.employers.models.Employer;
-import com.veteroch4k.employers.models.commands.SignOrderCommand;
-import com.veteroch4k.employers.models.events.OrderReadyEvent;
-import com.veteroch4k.employers.repositories.EmployerRepository;
-import com.veteroch4k.employers.repositories.EmployerSignRepository;
+import com.veteroch4k.employers.model.Employer;
+import com.veteroch4k.employers.model.commands.SignOrderCommand;
+import com.veteroch4k.employers.model.events.OrderReadyEvent;
+import com.veteroch4k.employers.repository.EmployerRepository;
+import com.veteroch4k.employers.repository.EmployerSignRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

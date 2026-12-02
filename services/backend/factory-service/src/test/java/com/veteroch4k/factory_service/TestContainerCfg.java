@@ -1,8 +1,8 @@
 package com.veteroch4k.factory_service;
 
-import com.veteroch4k.factory_service.models.commands.MaterialReservationCommand;
-import com.veteroch4k.factory_service.models.commands.SignOrderCommand;
-import com.veteroch4k.factory_service.models.commands.ToolReservationCommand;
+import com.veteroch4k.factory_service.model.commands.MaterialReservationCommand;
+import com.veteroch4k.factory_service.model.commands.SignOrderCommand;
+import com.veteroch4k.factory_service.model.commands.ToolReservationCommand;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;

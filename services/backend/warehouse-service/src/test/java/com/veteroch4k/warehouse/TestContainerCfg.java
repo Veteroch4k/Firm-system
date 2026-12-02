@@ -1,6 +1,6 @@
 package com.veteroch4k.warehouse;
 
-import com.veteroch4k.warehouse.models.events.MaterialReservedEvent;
+import com.veteroch4k.warehouse.model.events.MaterialReservedEvent;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;

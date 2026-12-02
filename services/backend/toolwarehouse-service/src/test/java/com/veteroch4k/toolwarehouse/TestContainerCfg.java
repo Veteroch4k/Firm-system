@@ -1,6 +1,6 @@
 package com.veteroch4k.toolwarehouse;
 
-import com.veteroch4k.toolwarehouse.models.events.ToolReservedEvent;
+import com.veteroch4k.toolwarehouse.model.events.ToolReservedEvent;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
