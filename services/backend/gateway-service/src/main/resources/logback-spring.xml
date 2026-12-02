@@ -8,8 +8,6 @@
         <captureKeyValuePairAttributes>true</captureKeyValuePairAttributes>
     </appender>
 
-    <logger name="org.springframework.cloud.gateway" level="DEBUG"/>
-
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
         <appender-ref ref="OTLP"/>

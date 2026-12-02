@@ -27,16 +27,16 @@ public class OutboxPublisher {
     private final ObjectMapper objectMapper;
 
 
-        @Scheduled(fixedDelayString = "${app.outbox.poll-delay-ms:1000}")
-        @Transactional
-        public void publishPendingEvents() {
+    @Scheduled(fixedDelayString = "${app.outbox.poll-delay-ms:1000}")
+    @Transactional
+    public void publishPendingEvents() {
         List<OutboxEvent> batch = outboxEventRepository.findBatchForPublish(BATCH_SIZE);
 
-        if(batch.isEmpty()) {
+        if (batch.isEmpty()) {
             return;
         }
 
-        for(OutboxEvent event : batch) {
+        for (OutboxEvent event : batch) {
             try {
                 Object payload = deserialize(event);
                 kafkaProducerService.send(event.getTopic(), event.getAggregateId(), payload);

@@ -51,10 +51,11 @@ jobs:
             global:
               - 'build.gradle'
               - 'settings.gradle'
+              - 'services/backend/firm-common-spring-boot-starter/**'
   test:
     needs: changes
     runs-on: self-hosted
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Checkout Code
         uses: actions/checkout@v5
@@ -65,7 +66,14 @@ jobs:
           distribution: 'temurin'
           cache: gradle
       - name: Run Gradle tests
-        run: ./gradlew test --no-daemon
+        run: ./gradlew :firm-common-spring-boot-starter:test test --no-daemon
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: services/backend/**/build/reports/tests/test/
+          retention-days: 7
 
   deploy:
     needs: [ test, changes ]
@@ -98,6 +106,8 @@ jobs:
           SERVERPORT: ${{ secrets.SERVER_PORT }}
           SERVERSCHEME: ${{ secrets.SERVER_SCHEME }}
           CLOUDTOKEN: ${{ secrets.CLOUD_TOKEN }}
+          CONFIG_USER: ${{ secrets.CONFIG_USER }}
+          CONFIG_PASSWORD: ${{ secrets.CONFIG_PASSWORD }}
         run: |
           {
             echo "SPRING_CLOUD_VAULT_TOKEN=$VAULT_TOKEN"
@@ -109,6 +119,8 @@ jobs:
             echo "SERVER_SCHEME=$SERVERSCHEME"
             echo "CLOUD_TOKEN=$CLOUDTOKEN"
             echo "KEYCLOAK_URL=$SERVERSCHEME://$SERVERIP"
+            echo "CONFIG_USER=$CONFIG_USER"
+            echo "CONFIG_PASSWORD=$CONFIG_PASSWORD"
           } > docker/.env
 
       - name: Deploy

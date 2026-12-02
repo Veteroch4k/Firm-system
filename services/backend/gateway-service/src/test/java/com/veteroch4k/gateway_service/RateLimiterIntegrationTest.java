@@ -38,14 +38,14 @@ public class RateLimiterIntegrationTest {
     }
 
     @Test
-    void shouldReturn429_whenRateLimitExceeded() {
+    void shouldReturn429AndResistXffSpoofing() {
         AtomicInteger okCount = new AtomicInteger();
         AtomicInteger tooManyCount = new AtomicInteger();
 
         IntStream.range(0, 30).parallel().forEach(i -> {
             int status = webClient.get()
                     .uri("/product/api/product/all")
-                    .header("X-Forwarded-For", "192.168.1.100")
+                    .header("X-Forwarded-For", "1.1.1.1, 203.0.113.10")
                     .exchange()
                     .returnResult(Void.class)
                     .getStatus()
@@ -58,15 +58,18 @@ public class RateLimiterIntegrationTest {
         assertThat(okCount.get()).as("должно пройти хотя бы 15 из 30").isBetween(15, 20);
         assertThat(tooManyCount.get()).as("должно быть отсечено хотя бы 10 из 30").isGreaterThanOrEqualTo(10);
 
+        // Клиент пытается обойти лимит, подменяя левый IP в X-Forwarded-For:
+        // последний доверенный хоп (203.0.113.10) остаётся тем же -> должен получить 429
         webClient.get()
                 .uri("/product/api/product/all")
-                .header("X-Forwarded-For", "192.168.1.100")
+                .header("X-Forwarded-For", "9.9.9.9, 203.0.113.10")
                 .exchange()
                 .expectStatus().isEqualTo(429);
 
+        // Другой реальный клиент за прокси (203.0.113.20) получает отдельный бакет -> 200
         webClient.get()
                 .uri("/product/api/product/all")
-                .header("X-Forwarded-For", "10.0.0.5")
+                .header("X-Forwarded-For", "1.1.1.1, 203.0.113.20")
                 .exchange()
                 .expectStatus().isOk();
     }

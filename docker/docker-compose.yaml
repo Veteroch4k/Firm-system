@@ -3,32 +3,40 @@ services:
     image: postgres:15
     container_name: firm_postgres
     environment:
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: root
+      POSTGRES_USER: ${POSTGRES_USER:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
       POSTGRES_DB: firm_prod_db
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-root} -d firm_prod_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - backend
 
   redis:
     image: redis:7-alpine
     container_name: firm_redis
-    ports:
-      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       backend:
         aliases:
           - "redis"
 
   kafka:
-    image: apache/kafka:latest
+    image: apache/kafka:3.9.1
     container_name: firm_kafka
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     environment:
       - KAFKA_NODE_ID=1
       - KAFKA_PROCESS_ROLES=controller,broker
@@ -39,25 +47,32 @@ services:
       - KAFKA_INTER_BROKER_LISTENER_NAME=INTERNAL
       - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
       - KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
-      - KAFKA_DEFAULT_REPLICATION_FACTOR=1 # Новые
+      - KAFKA_DEFAULT_REPLICATION_FACTOR=1
       - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
       - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
       - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
     networks:
       backend:
         aliases:
           - "kafka"
 
   kafka-ui:
-    image: provectuslabs/kafka-ui:latest
+    image: provectuslabs/kafka-ui:v0.7.2
     container_name: kafka-ui
     ports:
-      - "8090:8080"
+      - "127.0.0.1:8090:8080"
     environment:
       - KAFKA_CLUSTERS_0_NAME=FirmCluster
       - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
     networks:
       - backend
 
@@ -66,15 +81,14 @@ services:
     container_name: keycloak
     command: start-dev --import-realm
     environment:
-      - KEYCLOAK_ADMIN=admin
-      - KEYCLOAK_ADMIN_PASSWORD=admin
+      - KEYCLOAK_ADMIN=${KEYCLOAK_ADMIN:-admin}
+      - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:-admin}
       - KC_HOSTNAME_STRICT=false
       - KC_HOSTNAME_STRICT_HTTPS=false
       - KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true
       - KC_PROXY_HEADERS=xforwarded
       - KC_HOSTNAME_URL=${KEYCLOAK_URL:-http://localhost:8181}
       - KC_HOSTNAME_ADMIN_URL=${KEYCLOAK_URL:-http://localhost:8181}
-
     volumes:
       - keycloak_data:/opt/keycloak/data
       - ./realm.json:/opt/keycloak/data/import/realm.json:ro
@@ -84,61 +98,53 @@ services:
       - backend
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:latest
+    image: otel/opentelemetry-collector-contrib:0.119.0
     container_name: otel-collector
     command: [ "--config=/etc/otel-collector-config.yaml" ]
     volumes:
       - ./observe/otel-collector-config.yaml:/etc/otel-collector-config.yaml
-    ports:
-      - "4317:4317" # OTLP gRPC
-      - "4318:4318" # OTLP HTTP
-      - "8889:8889" # Prometheus scrape port
     networks:
       - backend
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.2.1
     container_name: prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./observe/prometheus.yml:/etc/prometheus/prometheus.yml
     networks:
       - backend
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:11.5.2
     container_name: grafana
     ports:
       - "3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
     volumes:
       - grafana_data:/var/lib/grafana
     networks:
       - backend
 
   tempo:
-    image: grafana/tempo:latest
+    image: grafana/tempo:2.7.1
     container_name: tempo
     command: [ "-config.file=/etc/tempo.yaml" ]
     volumes:
       - ./observe/tempo.yaml:/etc/tempo.yaml
-    ports:
-      - "3200:3200"
     networks:
       - backend
 
   loki:
-    image: grafana/loki:latest
+    image: grafana/loki:3.4.2
     container_name: loki
     command: -config.file=/etc/loki/local-config.yaml
-    ports:
-      - "3100:3100"
     networks:
       - backend
-  
+
   # Сервисы
 
   config-server:
@@ -156,19 +162,21 @@ services:
       retries: 10
       start_period: 15s
     ports:
-      - "8071:8071"
+      - "127.0.0.1:8071:8071"
     environment:
       - VAULT_HOST=vault
       - VAULT_PORT=8200
       - VAULT_TOKEN=${SPRING_CLOUD_VAULT_TOKEN}
+      - CONFIG_USER=${CONFIG_USER:-config-user}
+      - CONFIG_PASSWORD=${CONFIG_PASSWORD:?CONFIG_PASSWORD is required}
     networks:
       - backend
 
   vault:
-    image: hashicorp/vault:latest
+    image: hashicorp/vault:1.18
     container_name: vault
     ports:
-      - "8200:8200"
+      - "127.0.0.1:8200:8200"
     environment:
       - VAULT_API_ADDR=http://127.0.0.1:8200
     command: vault server -config=/vault/config/vault-config.hcl
@@ -181,7 +189,7 @@ services:
       - backend
 
   vault-unsealer:
-    image: hashicorp/vault:latest
+    image: hashicorp/vault:1.18
     container_name: vault-unsealer
     depends_on:
       - vault
@@ -212,10 +220,12 @@ services:
       retries: 10
       start_period: 15s
     ports:
-      - "8070:8070"
+      - "127.0.0.1:8070:8070"
     environment:
       - EUREKA_HOSTNAME=eureka-server
       - CONFIG_SERVER_URL=http://config-server:8071
+      - CONFIG_USER=${CONFIG_USER:-config-user}
+      - CONFIG_PASSWORD=${CONFIG_PASSWORD:?CONFIG_PASSWORD is required}
     depends_on:
       config-server:
         condition: service_healthy
@@ -225,6 +235,12 @@ services:
   api-gateway:
     build: ../services/backend/gateway-service
     container_name: api-gateway
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8072/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     ports:
       - "8072:8072"
     environment:
@@ -232,6 +248,8 @@ services:
       - EUREKA_HOST=eureka-server
       - EUREKA_PORT=8070
       - CONFIG_SERVER_URL=http://config-server:8071
+      - CONFIG_USER=${CONFIG_USER:-config-user}
+      - CONFIG_PASSWORD=${CONFIG_PASSWORD:?CONFIG_PASSWORD is required}
       - TRACING_SAMPLING=1.0
       - OTEL_HOST=otel-collector
       - OTEL_PORT=4318
@@ -247,22 +265,30 @@ services:
       keycloak:
         condition: service_started
       redis:
-        condition: service_started
+        condition: service_healthy
     networks:
       - backend
 
   employer-service:
     build: ../services/backend/employers-service
     container_name: employer-service
-    ports:
-      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
     environment:
       - SPRING_PROFILES_ACTIVE=${APP_PROFILE:-prod}
       - DB_HOST=postgres
       - DB_PORT=5432
+      - DB_USER=${DB_USER:-root}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
       - EUREKA_HOST=eureka-server
       - EUREKA_PORT=8070
       - CONFIG_SERVER_URL=http://config-server:8071
+      - CONFIG_USER=${CONFIG_USER:-config-user}
+      - CONFIG_PASSWORD=${CONFIG_PASSWORD:?CONFIG_PASSWORD is required}
       - KAFKA_HOST=kafka
       - KAFKA_PORT=29092
       - TRACING_SAMPLING=1.0
@@ -271,14 +297,15 @@ services:
       - KEYCLOAK_URL=${KEYCLOAK_URL:-http://localhost:8181}
       - KEYCLOAK_JWK_HOST=keycloak
       - KEYCLOAK_JWK_PORT=8080
-
     depends_on:
       config-server:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
       postgres:
-        condition: service_started
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
       keycloak:
         condition: service_started
     networks:
@@ -287,15 +314,23 @@ services:
   product-service:
     build: ../services/backend/product-service
     container_name: product-service
-    ports:
-      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
     environment:
       - SPRING_PROFILES_ACTIVE=${APP_PROFILE:-prod}
       - DB_HOST=postgres
       - DB_PORT=5432
+      - DB_USER=${DB_USER:-root}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
       - EUREKA_HOST=eureka-server
       - EUREKA_PORT=8070
       - CONFIG_SERVER_URL=http://config-server:8071
+      - CONFIG_USER=${CONFIG_USER:-config-user}
+      - CONFIG_PASSWORD=${CONFIG_PASSWORD:?CONFIG_PASSWORD is required}
       - TRACING_SAMPLING=1.0
       - OTEL_HOST=otel-collector
       - OTEL_PORT=4318
@@ -308,7 +343,7 @@ services:
       eureka-server:
         condition: service_healthy
       postgres:
-        condition: service_started
+        condition: service_healthy
       keycloak:
         condition: service_started
     networks:
@@ -317,17 +352,25 @@ services:
   order-service:
     build: ../services/backend/order-service
     container_name: order-service
-    ports:
-      - "8082:8082"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8082/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
     environment:
       - SPRING_PROFILES_ACTIVE=${APP_PROFILE:-prod}
       - DB_HOST=postgres
       - DB_PORT=5432
+      - DB_USER=${DB_USER:-root}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
       - KAFKA_HOST=kafka
       - KAFKA_PORT=29092
       - EUREKA_HOST=eureka-server
       - EUREKA_PORT=8070
       - CONFIG_SERVER_URL=http://config-server:8071
+      - CONFIG_USER=${CONFIG_USER:-config-user}
+      - CONFIG_PASSWORD=${CONFIG_PASSWORD:?CONFIG_PASSWORD is required}
       - TRACING_SAMPLING=1.0
       - OTEL_HOST=otel-collector
       - OTEL_PORT=4318
@@ -340,9 +383,9 @@ services:
       eureka-server:
         condition: service_healthy
       postgres:
-        condition: service_started
+        condition: service_healthy
       kafka:
-        condition: service_started
+        condition: service_healthy
       keycloak:
         condition: service_started
     networks:
@@ -351,19 +394,25 @@ services:
   factory-service:
     build: ../services/backend/factory-service
     container_name: factory-service
-    ports:
-      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8083/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
     environment:
       - SPRING_PROFILES_ACTIVE=${APP_PROFILE:-prod}
       - DB_HOST=postgres
       - DB_PORT=5432
+      - DB_USER=${DB_USER:-root}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
       - KAFKA_HOST=kafka
       - KAFKA_PORT=29092
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
       - EUREKA_HOST=eureka-server
       - EUREKA_PORT=8070
       - CONFIG_SERVER_URL=http://config-server:8071
+      - CONFIG_USER=${CONFIG_USER:-config-user}
+      - CONFIG_PASSWORD=${CONFIG_PASSWORD:?CONFIG_PASSWORD is required}
       - TRACING_SAMPLING=1.0
       - OTEL_HOST=otel-collector
       - OTEL_PORT=4318
@@ -376,11 +425,9 @@ services:
       eureka-server:
         condition: service_healthy
       postgres:
-        condition: service_started
+        condition: service_healthy
       kafka:
-        condition: service_started
-      redis:
-        condition: service_started
+        condition: service_healthy
       keycloak:
         condition: service_started
     networks:
@@ -389,17 +436,25 @@ services:
   warehouse-service:
     build: ../services/backend/warehouse-service
     container_name: warehouse-service
-    ports:
-      - "8084:8084"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8084/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
     environment:
       - SPRING_PROFILES_ACTIVE=${APP_PROFILE:-prod}
       - DB_HOST=postgres
       - DB_PORT=5432
+      - DB_USER=${DB_USER:-root}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
       - KAFKA_HOST=kafka
       - KAFKA_PORT=29092
       - EUREKA_HOST=eureka-server
       - EUREKA_PORT=8070
       - CONFIG_SERVER_URL=http://config-server:8071
+      - CONFIG_USER=${CONFIG_USER:-config-user}
+      - CONFIG_PASSWORD=${CONFIG_PASSWORD:?CONFIG_PASSWORD is required}
       - TRACING_SAMPLING=1.0
       - OTEL_HOST=otel-collector
       - OTEL_PORT=4318
@@ -412,9 +467,9 @@ services:
       eureka-server:
         condition: service_healthy
       postgres:
-        condition: service_started
+        condition: service_healthy
       kafka:
-        condition: service_started
+        condition: service_healthy
       keycloak:
         condition: service_started
     networks:
@@ -423,17 +478,25 @@ services:
   toolwarehouse-service:
     build: ../services/backend/toolwarehouse-service
     container_name: toolwarehouse-service
-    ports:
-      - "8085:8085"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8085/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
     environment:
       - SPRING_PROFILES_ACTIVE=${APP_PROFILE:-prod}
       - DB_HOST=postgres
       - DB_PORT=5432
+      - DB_USER=${DB_USER:-root}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
       - KAFKA_HOST=kafka
       - KAFKA_PORT=29092
       - EUREKA_HOST=eureka-server
       - EUREKA_PORT=8070
       - CONFIG_SERVER_URL=http://config-server:8071
+      - CONFIG_USER=${CONFIG_USER:-config-user}
+      - CONFIG_PASSWORD=${CONFIG_PASSWORD:?CONFIG_PASSWORD is required}
       - TRACING_SAMPLING=1.0
       - OTEL_HOST=otel-collector
       - OTEL_PORT=4318
@@ -446,9 +509,9 @@ services:
       eureka-server:
         condition: service_healthy
       postgres:
-        condition: service_started
+        condition: service_healthy
       kafka:
-        condition: service_started
+        condition: service_healthy
       keycloak:
         condition: service_started
     networks:
@@ -457,8 +520,14 @@ services:
   admin-service:
     build: ../services/backend/admin-service
     container_name: admin-service
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8099/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     ports:
-      - "8099:8099"
+      - "127.0.0.1:8099:8099"
     environment:
       - EUREKA_HOST=eureka-server
       - EUREKA_PORT=8070
