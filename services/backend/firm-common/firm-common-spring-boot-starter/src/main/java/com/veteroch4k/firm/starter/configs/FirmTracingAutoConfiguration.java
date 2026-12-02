@@ -10,8 +10,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 
 @AutoConfiguration(afterName = {
-        "org.springframework.boot.opentelemetry.autoconfigure.OpenTelemetryAutoConfiguration",
-        "org.springframework.boot.actuate.autoconfigure.tracing.OpenTelemetryAutoConfiguration"
+        "org.springframework.boot.opentelemetry.autoconfigure.OpenTelemetrySdkAutoConfiguration",
+        "org.springframework.boot.opentelemetry.autoconfigure.logging.OpenTelemetryLoggingAutoConfiguration"
 })
 @ConditionalOnClass({OpenTelemetry.class, OpenTelemetryAppender.class})
 public class FirmTracingAutoConfiguration {

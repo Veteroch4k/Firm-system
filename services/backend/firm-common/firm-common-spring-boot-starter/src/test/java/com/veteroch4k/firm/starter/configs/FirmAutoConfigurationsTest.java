@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration;
+import org.springframework.boot.opentelemetry.autoconfigure.OpenTelemetrySdkAutoConfiguration;
 import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.kafka.listener.CommonErrorHandler;
 import org.springframework.kafka.listener.DefaultErrorHandler;
@@ -132,6 +133,16 @@ class FirmAutoConfigurationsTest {
                 .withConfiguration(AutoConfigurations.of(FirmTracingAutoConfiguration.class))
                 .withBean(OpenTelemetry.class, OpenTelemetry::noop)
                 .run(context -> assertThat(context).hasSingleBean(InstallOpenTelemetryAppender.class));
+    }
+
+    @Test
+    void shouldRegisterTracingAppenderAfterOpenTelemetrySdkAutoConfiguration() {
+        contextRunner
+                .withConfiguration(AutoConfigurations.of(OpenTelemetrySdkAutoConfiguration.class, FirmTracingAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(OpenTelemetry.class);
+                    assertThat(context).hasSingleBean(InstallOpenTelemetryAppender.class);
+                });
     }
 
     @Test
