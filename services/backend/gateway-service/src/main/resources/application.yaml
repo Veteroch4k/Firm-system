@@ -7,18 +7,14 @@ spring:
 
   cloud:
     config:
+      username: ${CONFIG_USER:config-user}
+      password: ${CONFIG_PASSWORD:}
       fail-fast: true
       retry:
         max-attempts: 6
         initial-interval: 2000
         multiplier: 1.5
         max-interval: 10000
-
-    gateway:
-      server:
-        webflux:
-          default-filters:
-
 
   config:
     import: configserver:${CONFIG_SERVER_URL:http://localhost:8071}

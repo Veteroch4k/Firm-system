@@ -12,10 +12,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,23 +50,23 @@ public class DrawingController {
             @Parameter(description = "Размер страницы (максимум 100)")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
-        return drawingService.findAllDrawings(PageRequest.of(page, size));
+        return drawingService.findAllDrawings(PageRequest.of(page, size, Sort.by("id")));
     }
 
     @Operation(summary = "Получить информацию о конкретном чертеже")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Чертеж найжен"),
+            @ApiResponse(responseCode = "200", description = "Чертеж найден"),
             @ApiResponse(responseCode = "400", description = "Некорректный ID",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Требуется авторизация"),
-            @ApiResponse(responseCode = "404", description = "Заказ с таким ID не существует",
+            @ApiResponse(responseCode = "404", description = "Чертеж с таким ID не существует",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     })
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public DrawingResponse getDrawing(
             @Parameter(description = "Внутренний ID чертежа")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
 
         return drawingService
                 .findDrawingById(id);

@@ -21,6 +21,19 @@ databaseChangeLog:
       relativeToChangelogFile: true
       file: v1/create-tool_accounting-table.yaml
 
+
+  - include:
+      relativeToChangelogFile: true
+      file: v1.1/create-outbox-events-table.sql
+
+  - include:
+      relativeToChangelogFile: true
+      file: v1.1/create-processed-orders-table.sql
+
+  - include:
+      relativeToChangelogFile: true
+      file: v1.1/add-factory-tools-constraints.sql
+
   - include:
       relativeToChangelogFile: true
       file: insert-data.yaml

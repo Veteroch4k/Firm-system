@@ -1,26 +1,30 @@
 package com.veteroch4k.product.model;
 
-
 import jakarta.persistence.*;
 import lombok.*;
 
-@AllArgsConstructor
 @NoArgsConstructor
-@Getter @Setter
+@Getter
 @Entity
 @Table(name = "products")
 public class Product {
+
+  public Product(String description, Drawing drawing) {
+    this.description = description;
+    this.drawing = drawing;
+  }
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @Column(name = "description")
+  @Column(name = "description", nullable = false)
   private String description;
 
 
-  @OneToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "drawing_id")
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "drawing_id", nullable = false)
+  @Setter
   private Drawing drawing;
 
 }

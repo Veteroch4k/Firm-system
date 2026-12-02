@@ -16,5 +16,17 @@ databaseChangeLog:
       relativeToChangelogFile: true
 
   - include:
+      file: v1.1/create-outbox-events-table.sql
+      relativeToChangelogFile: true
+
+  - include:
+      file: v1.1/create-processed-orders-table.sql
+      relativeToChangelogFile: true
+
+  - include:
+      file: v1.1/add-factory-materials-constraints.sql
+      relativeToChangelogFile: true
+
+  - include:
       file: insert-data.yaml
       relativeToChangelogFile: true

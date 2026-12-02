@@ -1,8 +1,11 @@
 spring:
-  main:
-    allow-bean-definition-overriding: true
   application:
-    name: Config service
+    name: config-service
+
+  security:
+    user:
+      name: test-user
+      password: test-password
 
   profiles:
     active: git, vault
@@ -15,10 +18,8 @@ spring:
       server:
         enabled: false
 
-
 server:
   port: 8071
-
 
 management:
   health:
@@ -27,4 +28,4 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info

@@ -1,8 +1,11 @@
 spring:
-  main:
-    allow-bean-definition-overriding: true
   application:
-    name: Config service
+    name: config-service
+
+  security:
+    user:
+      name: ${CONFIG_USER:config-user}
+      password: ${CONFIG_PASSWORD}
 
   profiles:
     active: git, vault
@@ -46,4 +49,4 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info

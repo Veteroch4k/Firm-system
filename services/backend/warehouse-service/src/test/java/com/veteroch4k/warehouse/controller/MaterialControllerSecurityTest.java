@@ -1,6 +1,7 @@
 package com.veteroch4k.warehouse.controller;
 
 import com.veteroch4k.firm.starter.configs.FirmSecurityAutoConfiguration;
+import com.veteroch4k.warehouse.controller.MaterialController;
 import com.veteroch4k.warehouse.dto.MaterialRequest;
 import com.veteroch4k.warehouse.service.MaterialService;
 import org.junit.jupiter.api.Test;
@@ -29,12 +30,30 @@ public class MaterialControllerSecurityTest {
     private MaterialService materialService;
 
     @Autowired
-    private MockMvc mvc;
+    private ObjectMapper objectMapper;
 
     @Autowired
-    private ObjectMapper objectMapper;
-    @Autowired
     private MockMvc mockMvc;
+
+    @Test
+    void shouldAccessGetMaterialsForUser() throws Exception {
+        mockMvc.perform(
+                get("/api/material/all")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+        ).andExpect(
+                status().isOk()
+        );
+    }
+
+    @Test
+    void shouldDenyAccess403WhenNoRoleGetMaterials() throws Exception {
+        mockMvc.perform(
+                get("/api/material/all")
+                        .with(jwt())
+        ).andExpect(
+                status().isForbidden()
+        );
+    }
 
     @Test
     void shouldAccessGetMaterials() throws Exception {

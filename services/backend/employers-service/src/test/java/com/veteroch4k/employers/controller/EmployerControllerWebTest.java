@@ -1,14 +1,13 @@
 package com.veteroch4k.employers.controller;
 
+import com.veteroch4k.employers.controller.EmployerController;
 import com.veteroch4k.employers.service.EmployerService;
 import com.veteroch4k.firm.starter.exceptions.GlobalExceptionHandler;
 import com.veteroch4k.firm.starter.exceptions.ResourceNotFoundException;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,25 +25,6 @@ public class EmployerControllerWebTest {
 
     @MockitoBean
     EmployerService employerService;
-
-
-    @Autowired
-    private ApplicationContext context;
-
-    @BeforeEach
-    void printBeans() {
-        System.out.println("=== GlobalExceptionHandler beans ===");
-        for (String name : context.getBeanNamesForType(
-                com.veteroch4k.firm.starter.exceptions.GlobalExceptionHandler.class)) {
-            System.out.println("Found: " + name);
-        }
-        System.out.println("=== ControllerAdvice beans ===");
-        for (String name : context.getBeanNamesForAnnotation(
-                org.springframework.web.bind.annotation.ControllerAdvice.class)) {
-            System.out.println("Advice: " + name);
-        }
-    }
-
 
     @Test
     void shouldReturn400WhenBadParamGetAllEmployers() throws Exception {

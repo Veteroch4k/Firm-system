@@ -17,6 +17,7 @@ includeBuild('services/backend/firm-common/firm-common-spring-boot-starter') {
         substitute module('com.veteroch4k.firm.starter:firm-common-spring-boot-starter') using project(':')
     }
 }
+
 includeBuild('services/backend/firm-common/firm-archunit-rules') {
     dependencySubstitution {
         substitute module('com.veteroch4k.firm.arch:firm-archunit-rules') using project(':')
@@ -35,5 +36,3 @@ project(':warehouse-service').projectDir = file('services/backend/warehouse-serv
 project(':config-service').projectDir = file('services/backend/config-service')
 project(':eureka-service').projectDir = file('services/backend/eureka-service')
 project(':gateway-service').projectDir = file('services/backend/gateway-service')
-
-// байт CI

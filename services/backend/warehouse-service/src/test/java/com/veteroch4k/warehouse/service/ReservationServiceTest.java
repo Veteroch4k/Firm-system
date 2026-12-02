@@ -2,8 +2,12 @@ package com.veteroch4k.warehouse.service;
 
 import com.veteroch4k.warehouse.model.FactoryMaterials;
 import com.veteroch4k.warehouse.model.Material;
+import com.veteroch4k.warehouse.model.ProcessedOrder;
 import com.veteroch4k.warehouse.model.commands.MaterialReservationCommand;
 import com.veteroch4k.warehouse.model.commands.RequiredMaterial;
+import com.veteroch4k.warehouse.model.events.MaterialReservedEvent;
+import com.veteroch4k.warehouse.repository.ProcessedOrderRepository;
+import com.veteroch4k.warehouse.service.outbox.OutboxService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -11,6 +15,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -24,166 +29,128 @@ public class ReservationServiceTest {
     private ReservationService reservationService;
 
     @Mock
+    private ProcessedOrderRepository processedOrderRepository;
+
+    @Mock
     private FactoryMaterialService factoryMaterialService;
 
     @Mock
     private MaterialAccountingService accountingService;
+
+    @Mock
+    private OutboxService outboxService;
 
     @Captor
     private ArgumentCaptor<Long> materialCaptor;
 
     @Test
     void shouldProcessReservationWhenHavingEnoughMaterials() {
-
-        /* Указываем необходимые для заказа материалы и их количество */
-
         Long materialId1 = 1L;
         Long quantity1 = 3L;
-        RequiredMaterial material1 = new RequiredMaterial(materialId1,quantity1);
+        RequiredMaterial material1 = new RequiredMaterial(materialId1, quantity1);
 
         Long materialId2 = 2L;
         Long quantity2 = 6L;
-        RequiredMaterial material2 = new RequiredMaterial(materialId2,quantity2);
-
-        /* Создаем команду создания заказа */
+        RequiredMaterial material2 = new RequiredMaterial(materialId2, quantity2);
 
         Long orderId = 1L;
-        List<RequiredMaterial > materials = List.of(material1, material2);
         Long factoryId = 2L;
-
         MaterialReservationCommand command = new MaterialReservationCommand(
-                orderId, materials, factoryId
-
+                orderId, List.of(material1, material2), factoryId
         );
 
-        /* Устанавливаем сколько материалов уже присутствовало на фабрике */
+        Material fMaterial1 = materialWithId(materialId1, "Сталь");
+        FactoryMaterials factoryMaterials1 = new FactoryMaterials(factoryId, fMaterial1, 5L);
 
-        Long materialQuantity1 = 5L;
-        Material fMaterial1 = new Material();
-        fMaterial1.setId(materialId1);
+        Material fMaterial2 = materialWithId(materialId2, "Кожа");
+        FactoryMaterials factoryMaterials2 = new FactoryMaterials(factoryId, fMaterial2, 10L);
 
-
-        FactoryMaterials factoryMaterials1 = new FactoryMaterials();
-        factoryMaterials1.setMaterial(fMaterial1);
-        factoryMaterials1.setQuantity(materialQuantity1);
-
-
-        Long materialQuantity2 = 10L;
-        Material fMaterial2 = new Material();
-        fMaterial2.setId(materialId2);
-
-        FactoryMaterials factoryMaterials2 = new FactoryMaterials();
-        factoryMaterials2.setMaterial(fMaterial2);
-        factoryMaterials2.setQuantity(materialQuantity2);
-
-        when(factoryMaterialService.getFactoryMaterials(command.factoryId())).thenReturn(
-                List.of(factoryMaterials1, factoryMaterials2)
-        );
-
-        /* Актим */
+        when(processedOrderRepository.existsById(orderId)).thenReturn(false);
+        when(factoryMaterialService.getFactoryMaterials(factoryId))
+                .thenReturn(List.of(factoryMaterials1, factoryMaterials2));
 
         reservationService.processReservation(command);
 
-
-        // Запроса на пополнение материалов ни разу не было
+        verify(processedOrderRepository).save(any(ProcessedOrder.class));
         verify(accountingService, never()).supplyMaterial(any(), any(), any());
-
-        // Запроса на трату материалов два раза
         verify(accountingService, times(2)).spendMaterialForOrder(materialCaptor.capture(), materialCaptor.capture(), any());
+        verify(outboxService).createReservation(new MaterialReservedEvent(orderId));
 
         List<Long> capturedArguments = materialCaptor.getAllValues();
+        assertEquals(materialId1, capturedArguments.get(0));
+        assertEquals(quantity1, capturedArguments.get(1));
+        assertEquals(materialId2, capturedArguments.get(2));
+        assertEquals(quantity2, capturedArguments.get(3));
 
-        assertEquals(capturedArguments.getFirst(), material1.materialId());
-        assertEquals(capturedArguments.get(1),quantity1);
-
-        assertEquals(capturedArguments.get(2), material2.materialId());
-        assertEquals(capturedArguments.get(3), quantity2);
-
+        assertEquals(2L, factoryMaterials1.getQuantity());
+        assertEquals(4L, factoryMaterials2.getQuantity());
     }
 
     @Test
     void shouldProcessReservationWhenHavingNotEnoughMaterials() {
-
-        /* Указываем необходимые для заказа материалы и их количество */
-
         Long materialId1 = 1L;
         Long quantity1 = 5L;
-        RequiredMaterial material1 = new RequiredMaterial(materialId1,quantity1);
+        RequiredMaterial material1 = new RequiredMaterial(materialId1, quantity1);
 
         Long materialId2 = 2L;
         Long quantity2 = 10L;
-        RequiredMaterial material2 = new RequiredMaterial(materialId2,quantity2);
-
-        /* Создаем команду создания заказа */
+        RequiredMaterial material2 = new RequiredMaterial(materialId2, quantity2);
 
         Long orderId = 1L;
-        List<RequiredMaterial > materials = List.of(material1, material2);
         Long factoryId = 2L;
-
         MaterialReservationCommand command = new MaterialReservationCommand(
-                orderId, materials, factoryId
-
+                orderId, List.of(material1, material2), factoryId
         );
 
-        /* Устанавливаем сколько материалов уже присутствовало на фабрике */
+        Material fMaterial1 = materialWithId(materialId1, "Сталь");
+        FactoryMaterials factoryMaterials1 = new FactoryMaterials(factoryId, fMaterial1, 3L);
 
-        Long materialQuantity1 = 3L;
-        Material fMaterial1 = new Material();
-        fMaterial1.setId(materialId1);
+        Material fMaterial2 = materialWithId(materialId2, "Кожа");
+        FactoryMaterials factoryMaterials2 = new FactoryMaterials(factoryId, fMaterial2, 6L);
 
-
-        FactoryMaterials factoryMaterials1 = new FactoryMaterials();
-        factoryMaterials1.setMaterial(fMaterial1);
-        factoryMaterials1.setQuantity(materialQuantity1);
-
-
-        Long materialQuantity2 = 6L;
-        Material fMaterial2 = new Material();
-        fMaterial2.setId(materialId2);
-
-        FactoryMaterials factoryMaterials2 = new FactoryMaterials();
-        factoryMaterials2.setMaterial(fMaterial2);
-        factoryMaterials2.setQuantity(materialQuantity2);
-
-        /* Устанавливаем, сколько будет зарезервировано */
-        Long remainingMaterial1 = quantity1 - materialQuantity1;
-        Long remainingMaterial2 = quantity2 - materialQuantity2;
-
-
-        when(factoryMaterialService.getFactoryMaterials(command.factoryId())).thenReturn(
-                List.of(factoryMaterials1, factoryMaterials2)
-        );
-
-        /* Актим */
+        when(processedOrderRepository.existsById(orderId)).thenReturn(false);
+        when(factoryMaterialService.getFactoryMaterials(factoryId))
+                .thenReturn(List.of(factoryMaterials1, factoryMaterials2));
 
         reservationService.processReservation(command);
 
-        /* Запрос на пополнение материалов 2 раза */
-
+        verify(processedOrderRepository).save(any(ProcessedOrder.class));
         verify(accountingService, times(2)).supplyMaterial(materialCaptor.capture(), materialCaptor.capture(), any());
-
-        /* Запрос на трату материалов 2 раза */
-
         verify(accountingService, times(2)).spendMaterialForOrder(materialCaptor.capture(), materialCaptor.capture(), any());
+        verify(outboxService).createReservation(new MaterialReservedEvent(orderId));
 
         List<Long> capturedArguments = materialCaptor.getAllValues();
+        assertEquals(materialId1, capturedArguments.get(0));
+        assertEquals(2L, capturedArguments.get(1));
+        assertEquals(materialId2, capturedArguments.get(2));
+        assertEquals(4L, capturedArguments.get(3));
+        assertEquals(materialId1, capturedArguments.get(4));
+        assertEquals(quantity1, capturedArguments.get(5));
+        assertEquals(materialId2, capturedArguments.get(6));
+        assertEquals(quantity2, capturedArguments.get(7));
 
-        /* Поставка */
+        assertEquals(0L, factoryMaterials1.getQuantity());
+        assertEquals(0L, factoryMaterials2.getQuantity());
+    }
 
-        assertEquals(capturedArguments.getFirst(), material1.materialId());
-        assertEquals(capturedArguments.get(1),remainingMaterial1);
+    @Test
+    void shouldSkipWhenOrderAlreadyProcessed() {
+        Long orderId = 7L;
+        MaterialReservationCommand command = new MaterialReservationCommand(
+                orderId, List.of(new RequiredMaterial(1L, 5L)), 2L
+        );
 
-        assertEquals(capturedArguments.get(2), material2.materialId());
-        assertEquals(capturedArguments.get(3), remainingMaterial2);
+        when(processedOrderRepository.existsById(orderId)).thenReturn(true);
 
-        /* Трата */
+        reservationService.processReservation(command);
 
-        assertEquals(capturedArguments.get(4), material1.materialId());
-        assertEquals(capturedArguments.get(5),quantity1);
+        verify(processedOrderRepository, never()).save(any());
+        verifyNoInteractions(factoryMaterialService, accountingService, outboxService);
+    }
 
-        assertEquals(capturedArguments.get(6), material2.materialId());
-        assertEquals(capturedArguments.get(7), quantity2);
-
-
+    private Material materialWithId(Long id, String name) {
+        Material material = new Material(name);
+        ReflectionTestUtils.setField(material, "id", id);
+        return material;
     }
 }

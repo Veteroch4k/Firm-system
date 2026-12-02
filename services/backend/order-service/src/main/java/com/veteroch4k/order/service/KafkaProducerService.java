@@ -1,21 +1,32 @@
 package com.veteroch4k.order.service;
 
-import com.veteroch4k.order.model.event.OrderCreatedEvent;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class KafkaProducerService {
 
   private final KafkaTemplate<String, Object> kafkaTemplate;
-  private static final String TOPIC_NAME = "order-events";
 
-  public void sendOrderCreatedEvent(OrderCreatedEvent event) {
-    String message = "Создан новый заказ с ID: " + event.orderId();
-    kafkaTemplate.send(TOPIC_NAME, String.valueOf(event.orderId()), event);
-    System.out.println("Отправлено сообщение: " + message);
+  public void send(String topic, String key, Object payload) {
+
+    try {
+      kafkaTemplate.send(topic, key, payload).get(10, TimeUnit.SECONDS);
+      log.info("Сообщение отправлено в topic={}, key={}", topic, key);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("Прервана отправка в topic=" + topic + ", key=" + key, e);
+    } catch (ExecutionException | TimeoutException e) {
+      throw new IllegalStateException("Ошибка отправки в topic=" + topic + ", key=" + key, e);
+    }
+
   }
-
 }

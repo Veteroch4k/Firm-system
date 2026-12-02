@@ -34,26 +34,12 @@ public class ToolControllerIntegrationTest extends BaseIntegrationTest {
         String expectedName = "testTool";
         String notExpectedName = "Not expected";
 
-        ToolType expectedType = new ToolType();
-        expectedType.setName(expectedName);
+        ToolType expectedType = toolTypeRepository.save(new ToolType(expectedName, null));
+        ToolType notExpectedType = toolTypeRepository.save(new ToolType(notExpectedName, null));
 
-        ToolType notExpectedType = new ToolType();
-        notExpectedType.setName(notExpectedName);
-
-        Tool tool1 = new Tool();
-        tool1.setToolType(expectedType);
-        Tool tool2 = new Tool();
-        tool2.setToolType(expectedType);
-
-        Tool tool3 = new Tool();
-        tool3.setToolType(notExpectedType);
-
-        toolTypeRepository.save(expectedType);
-        toolTypeRepository.save(notExpectedType);
-
-        toolRepository.save(tool1);
-        toolRepository.save(tool2);
-        toolRepository.save(tool3);
+        toolRepository.save(new Tool(expectedType));
+        toolRepository.save(new Tool(expectedType));
+        toolRepository.save(new Tool(notExpectedType));
 
         given()
                 .header("Authorization", "Bearer dummy-token")
@@ -71,15 +57,11 @@ public class ToolControllerIntegrationTest extends BaseIntegrationTest {
     @Test
     void shouldExecuteFullToolLifecycle() {
 
-        ToolType hammerType = new ToolType();
         String name1 = "Молоток";
-        hammerType.setName(name1);
-        toolTypeRepository.save(hammerType);
+        ToolType hammerType = toolTypeRepository.save(new ToolType(name1, null));
 
-        ToolType drillType = new ToolType();
         String name2 = "Дрель";
-        drillType.setName(name2);
-        toolTypeRepository.save(drillType);
+        ToolType drillType = toolTypeRepository.save(new ToolType(name2, null));
 
         ToolRequest createRequest = new ToolRequest(hammerType.getId());
 

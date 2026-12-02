@@ -15,6 +15,20 @@ databaseChangeLog:
       file: v1/create-operation_tools-table.yaml
       relativeToChangelogFile: true
 
+
+  - include:
+      file: v1.1/create-factory-orders-table.sql
+      relativeToChangelogFile: true
+
+  - include:
+      file: v1.1/create-outbox-events-table.sql
+      relativeToChangelogFile: true
+
+
+  - include:
+      file: v1.1/add-constraints-and-indexes.sql
+      relativeToChangelogFile: true
+
   - include:
       file: insert-data.yaml
       relativeToChangelogFile: true

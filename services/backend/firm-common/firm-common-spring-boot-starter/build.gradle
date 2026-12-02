@@ -1,10 +1,11 @@
 plugins {
-    id 'java'
+    id 'java-library'
     id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
 
     id 'maven-publish'
 }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 
 group = 'com.veteroch4k.firm.starter'
 version = '0.0.1-SNAPSHOT'
@@ -19,14 +20,23 @@ dependencies {
     compileOnly 'org.springframework.boot:spring-boot-starter-security'
     compileOnly 'org.springframework.boot:spring-boot-starter-opentelemetry'
     compileOnly 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
-    testImplementation 'org.springframework.security:spring-security-test'
-
+    compileOnly 'org.springframework.boot:spring-boot-starter-kafka'
     compileOnly 'io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.18.0-alpha'
 
     implementation 'org.springframework.boot:spring-boot-autoconfigure'
-    annotationProcessor "org.springframework.boot:spring-boot-autoconfigure-processor"
+    annotationProcessor 'org.springframework.boot:spring-boot-autoconfigure-processor'
 
-
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-web'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-validation'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+    testImplementation 'org.springframework.boot:spring-boot-starter-kafka'
+    testImplementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+    testImplementation 'io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.18.0-alpha'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('bootJar') {
@@ -47,3 +57,4 @@ publishing {
 tasks.withType(GenerateModuleMetadata).configureEach {
     suppressedValidationErrors.add('dependencies-without-versions')
 }
+tasks.named('test') { useJUnitPlatform() }

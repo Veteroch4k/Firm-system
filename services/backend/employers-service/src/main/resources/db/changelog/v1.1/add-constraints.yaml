@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-employers-constraints-and-indexes
+      author: Veteroch4k
+      changes:
+        - addNotNullConstraint:
+            tableName: employers
+            columnName: name
+            columnDataType: VARCHAR(255)
+        - addUniqueConstraint:
+            tableName: employers_signs
+            columnNames: order_id
+            constraintName: uq_employers_signs_order_id
+        - createIndex:
+            tableName: employers_signs
+            indexName: idx_employers_signs_employer_id
+            columns:
+              - column:
+                  name: employer_id

@@ -1,49 +1,73 @@
 package com.veteroch4k.employers.service;
 
 import com.veteroch4k.employers.BaseIntegrationTest;
+import com.veteroch4k.employers.TestContainerCfg;
+import com.veteroch4k.employers.model.Employer;
 import com.veteroch4k.employers.model.commands.SignOrderCommand;
+import com.veteroch4k.employers.model.events.OrderReadyEvent;
+import com.veteroch4k.employers.repository.EmployerRepository;
+import com.veteroch4k.employers.repository.EmployerSignRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
-import static org.awaitility.Awaitility.await;
-import static org.mockito.Mockito.doNothing;
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class KafkaConsumerServiceIntegrationTests extends BaseIntegrationTest {
 
     @Autowired
     private KafkaTemplate<String, Object> kafkaTemplate;
 
-    @MockitoBean
-    private EmployerSignService signService;
+    @Autowired
+    private EmployerRepository employerRepository;
 
-    private boolean flag = false;
+    @Autowired
+    private EmployerSignRepository employerSignRepository;
 
-    @KafkaListener(topics = "order-ready-events", groupId = "test-group")
-    public void listenEvents() {
-        flag = true;
+    @Autowired
+    private TestContainerCfg.TestOrderReadyListener orderReadyListener;
+
+    @AfterEach
+    void tearDown() {
+        employerSignRepository.deleteAll();
+        employerRepository.deleteAll();
+        orderReadyListener.clear();
     }
 
     @Test
-    public void shouldListenOnOrderEvents() {
-
+    void shouldSignOrderAndPublishOrderReadyEvent() throws InterruptedException {
+        employerRepository.save(new Employer("Виктор"));
         Long orderId = 1L;
 
+        kafkaTemplate.send("employer-events", String.valueOf(orderId), new SignOrderCommand(orderId));
+
+        OrderReadyEvent event = orderReadyListener.poll(10, TimeUnit.SECONDS);
+
+        assertThat(event).isNotNull();
+        assertThat(event.orderId()).isEqualTo(orderId);
+        assertThat(employerSignRepository.existsByOrderId(orderId)).isTrue();
+        assertThat(employerSignRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldBeIdempotentWhenDuplicateCommandReceived() throws InterruptedException {
+        employerRepository.save(new Employer("Виктор"));
+        Long orderId = 42L;
+
         SignOrderCommand command = new SignOrderCommand(orderId);
+        kafkaTemplate.send("employer-events", String.valueOf(orderId), command);
 
-        doNothing()
-                .when(signService).processSign(command);
+        OrderReadyEvent firstEvent = orderReadyListener.poll(10, TimeUnit.SECONDS);
+        assertThat(firstEvent).isNotNull();
 
-        kafkaTemplate.send("employer-events", command);
+        kafkaTemplate.send("employer-events", String.valueOf(orderId), command);
+        OrderReadyEvent secondEvent = orderReadyListener.poll(10, TimeUnit.SECONDS);
+        assertThat(secondEvent).isNotNull();
+        assertThat(secondEvent.orderId()).isEqualTo(orderId);
 
-        await()
-                .atMost(Duration.ofSeconds(5))
-                .pollInterval(Duration.ofMillis(500))
-                .until(() -> flag);
-
+        assertThat(employerSignRepository.count()).isEqualTo(1);
     }
 }

@@ -4,10 +4,10 @@ import com.veteroch4k.toolwarehouse.model.MovementType;
 import com.veteroch4k.toolwarehouse.model.ToolAccounting;
 import com.veteroch4k.toolwarehouse.repository.ToolAccountingRepository;
 import com.veteroch4k.toolwarehouse.repository.ToolTypeRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
@@ -24,13 +24,15 @@ public class ToolAccountingService {
 
         log.debug("Начало создания записи о поставке инструментов в фабрику ID: {}.", factoryId);
 
-        ToolAccounting accounting = new ToolAccounting();
-        accounting.setToolType(toolTypeRepository.getReferenceById(toolTypeId));
-        accounting.setQuantity(quantity);
-        accounting.setType(MovementType.INCOME);
-        accounting.setFactoryId(factoryId);
-        accounting.setEmployeeId(1L);
-        accounting.setDate(LocalDate.now());
+        ToolAccounting accounting = new ToolAccounting(
+                toolTypeRepository.getReferenceById(toolTypeId),
+                quantity,
+                factoryId,
+                MovementType.INCOME,
+                1L,
+                LocalDate.now()
+        );
+
 
         toolAccountingRepository.save(accounting);
 
@@ -43,13 +45,15 @@ public class ToolAccountingService {
 
         log.debug("Резервация инструментов фабрики ID: {} для заказа", factoryId);
 
-        ToolAccounting accounting = new ToolAccounting();
-        accounting.setToolType(toolTypeRepository.getReferenceById(toolTypeId));
-        accounting.setQuantity(quantity);
-        accounting.setType(MovementType.OUTCOME);
-        accounting.setFactoryId(factoryId);
-        accounting.setEmployeeId(1L);
-        accounting.setDate(LocalDate.now());
+        ToolAccounting accounting = new ToolAccounting(
+                toolTypeRepository.getReferenceById(toolTypeId),
+                quantity,
+                factoryId,
+                MovementType.OUTCOME,
+                1L,
+                LocalDate.now()
+        );
+
 
         toolAccountingRepository.save(accounting);
 

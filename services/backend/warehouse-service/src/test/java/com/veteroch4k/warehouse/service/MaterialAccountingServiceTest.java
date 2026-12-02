@@ -40,8 +40,7 @@ public class MaterialAccountingServiceTest {
         Long quantity = 10L;
         Long factoryId = 2L;
 
-        Material mockMaterial = new Material();
-        mockMaterial.setId(materialId);
+        Material mockMaterial = new Material("Сталь");
 
         when(materialRepository.getReferenceById(materialId)).thenReturn(mockMaterial);
 
@@ -66,8 +65,7 @@ public class MaterialAccountingServiceTest {
         Long quantity = 10L;
         Long factoryId = 2L;
 
-        Material mockMaterial = new Material();
-        mockMaterial.setId(materialId);
+        Material mockMaterial = new Material("Сталь");
 
         when(materialRepository.getReferenceById(materialId)).thenReturn(mockMaterial);
 

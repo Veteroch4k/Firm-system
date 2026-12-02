@@ -6,7 +6,7 @@ import org.springframework.beans.factory.InitializingBean;
 
 public class InstallOpenTelemetryAppender implements InitializingBean {
 
-    private OpenTelemetry openTelemetry;
+    private final OpenTelemetry openTelemetry;
 
     public InstallOpenTelemetryAppender(OpenTelemetry openTelemetry) {
         this.openTelemetry = openTelemetry;

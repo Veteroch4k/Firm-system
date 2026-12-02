@@ -3,21 +3,22 @@ package com.veteroch4k.factory_service.service;
 import com.veteroch4k.factory_service.dto.operation.OperationRequest;
 import com.veteroch4k.factory_service.dto.operation.OperationResponse;
 import com.veteroch4k.factory_service.mapper.OperationMapper;
-import com.veteroch4k.factory_service.model.Factory;
-import com.veteroch4k.factory_service.model.Operation;
-import com.veteroch4k.factory_service.repository.FactoryRepository;
-import com.veteroch4k.factory_service.repository.OperationRepository;
+import com.veteroch4k.factory_service.model.factories.Factory;
+import com.veteroch4k.factory_service.model.operations.Operation;
+import com.veteroch4k.factory_service.repository.factories.FactoryRepository;
+import com.veteroch4k.factory_service.repository.operations.OperationRepository;
 import com.veteroch4k.firm.starter.exceptions.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class OperationService {
 
     private final OperationRepository operationRepository;
@@ -25,11 +26,9 @@ public class OperationService {
     private final OperationMapper operationMapper;
 
 
-    public Page<OperationResponse> findAllOperations(PageRequest of) {
+    public Page<OperationResponse> findAllOperations(Pageable pageable) {
 
-        Page<Operation> operations = operationRepository.findAllWithFactory(of);
-
-        return operations.map(operationMapper::toOperationResponse);
+        return operationRepository.findAllWithFactory(pageable).map(operationMapper::toOperationResponse);
 
     }
 
@@ -44,7 +43,7 @@ public class OperationService {
 
     }
 
-    @Transactional
+    @Transactional(readOnly = false)
     public OperationResponse createOperation(OperationRequest op) {
 
         Factory factory = factoryRepository.findById(op.factoryId()).orElseThrow(() -> {
@@ -52,15 +51,12 @@ public class OperationService {
             return new ResourceNotFoundException("Ошибка внешнего ключа: Фабрики с ID: " + op.factoryId() + " не найдено!");
         });
 
-        Operation operation = operationMapper.toEntity(op);
-        operation.setFactory(factory);
-
-
+        Operation operation = new Operation(op.name(), op.duration(), factory);
         return operationMapper.toOperationResponse(operationRepository.save(operation));
 
     }
 
-    @Transactional
+    @Transactional(readOnly = false)
     public void updateOperation(Long id, OperationRequest op) {
 
         Operation operation = operationRepository.findById(id).orElseThrow(() -> {
@@ -73,13 +69,12 @@ public class OperationService {
             throw new ResourceNotFoundException("Ошибка внешнего ключа: Фабрики с ID: " + op.factoryId() + " не найдено!");
         }
 
-        operationMapper.updateEntityFromRequest(op, operation);
-        operation.setFactory(factoryRepository.getReferenceById(op.factoryId()));
+        operation.update(op.name(), op.duration(), factoryRepository.getReferenceById(op.factoryId()));
 
 
     }
 
-    @Transactional
+    @Transactional(readOnly = false)
     public void deleteOperation(Long id) {
 
         log.debug("Запрос на удаление операции ID: {}", id);

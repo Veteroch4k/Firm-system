@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Ответ с данными об операции фабрики")
 public record FactoryOperationsResponse(
 
-        @Schema(description = "Уникальный идентификатор операации")
+        @Schema(description = "Уникальный идентификатор операции")
         Long id,
 
         @Schema(description = "Название операции")

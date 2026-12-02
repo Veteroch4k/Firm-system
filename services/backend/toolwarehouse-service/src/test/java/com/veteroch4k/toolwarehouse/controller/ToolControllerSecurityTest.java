@@ -1,6 +1,7 @@
 package com.veteroch4k.toolwarehouse.controller;
 
 import com.veteroch4k.firm.starter.configs.FirmSecurityAutoConfiguration;
+import com.veteroch4k.toolwarehouse.controller.ToolController;
 import com.veteroch4k.toolwarehouse.dto.ToolRequest;
 import com.veteroch4k.toolwarehouse.service.ToolService;
 import org.junit.jupiter.api.Test;
@@ -244,5 +245,24 @@ public class ToolControllerSecurityTest {
 
     }
 
+    @Test
+    void shouldAccessGetToolsForUser() throws Exception {
+        mockMvc.perform(
+                get("/api/tool/all")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+        ).andExpect(
+                status().isOk()
+        );
+    }
+
+    @Test
+    void shouldDenyAccess403WhenNoRoleGetTools() throws Exception {
+        mockMvc.perform(
+                get("/api/tool/all")
+                        .with(jwt())
+        ).andExpect(
+                status().isForbidden()
+        );
+    }
 
 }

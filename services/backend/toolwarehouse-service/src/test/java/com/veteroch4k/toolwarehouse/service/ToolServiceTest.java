@@ -6,6 +6,7 @@ import com.veteroch4k.toolwarehouse.mapper.ToolMapper;
 import com.veteroch4k.toolwarehouse.model.Tool;
 import com.veteroch4k.toolwarehouse.repository.ToolRepository;
 import com.veteroch4k.toolwarehouse.repository.ToolTypeRepository;
+import com.veteroch4k.toolwarehouse.service.ToolService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

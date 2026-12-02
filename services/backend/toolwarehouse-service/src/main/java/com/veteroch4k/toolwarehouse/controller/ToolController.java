@@ -16,6 +16,7 @@ import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -40,7 +41,7 @@ public class ToolController {
 
     private final ToolService toolService;
 
-    @Operation(summary = "Получить всё инструменты", description = "Возвращает пагинированный список")
+    @Operation(summary = "Получить все инструменты", description = "Возвращает пагинированный список")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Инструменты успешно получены"),
             @ApiResponse(responseCode = "400", description = "Переданы некорректные входные данные",
@@ -56,7 +57,7 @@ public class ToolController {
             @Parameter(description = "Размер страницы (максимум 100)")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
-        return toolService.findAllTools(PageRequest.of(page, size));
+        return toolService.findAllTools(PageRequest.of(page, size, Sort.by("id")));
     }
 
     @Operation(summary = "Получить инфу о конкретном инструменте")
@@ -72,7 +73,7 @@ public class ToolController {
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ToolResponse getToolById(
             @Parameter(description = "Уникальный идентификатор инструмента")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
 
         return toolService.findToolById(id);
 
@@ -97,7 +98,7 @@ public class ToolController {
             @Parameter(description = "Название Типа Инструмента", example = "Киянка")
             @RequestParam @NotBlank String typeName
     ) {
-        return toolService.findToolsByToolTypeName(typeName.trim(), PageRequest.of(page, size));
+        return toolService.findToolsByToolTypeName(typeName.trim(), PageRequest.of(page, size, Sort.by("id")));
     }
 
     @Operation(summary = "Создать новый инструмент")
@@ -111,7 +112,7 @@ public class ToolController {
             @ApiResponse(responseCode = "404", description = "Передан несуществующий Тип Инструмента (fk constraint)",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
-    @PostMapping("")
+    @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     public ToolResponse createTool(
@@ -138,7 +139,7 @@ public class ToolController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateTool(
             @Parameter(description = "ID обновляемого инструмента")
-            @PathVariable @PositiveOrZero Long id,
+            @PathVariable @Positive Long id,
             @Parameter(description = "Данные для обновления")
             @RequestBody @Valid ToolRequest toolRequest) {
         toolService.updateTool(id, toolRequest);
@@ -161,7 +162,7 @@ public class ToolController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteTool(
             @Parameter(description = "ID удаляемого инструмента")
-            @PathVariable @PositiveOrZero Long id) {
+            @PathVariable @Positive Long id) {
         toolService.deleteTool(id);
 
     }

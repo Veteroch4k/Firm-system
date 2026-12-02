@@ -1,5 +1,6 @@
 package com.veteroch4k.employers.controller;
 
+import com.veteroch4k.employers.controller.EmployerController;
 import com.veteroch4k.employers.service.EmployerService;
 import com.veteroch4k.firm.starter.configs.FirmSecurityAutoConfiguration;
 import org.junit.jupiter.api.Test;
@@ -56,17 +57,17 @@ public class EmployerControllerSecurityTest {
     }
 
     @Test
-    void shouldReturn403WhenUserAccessTest() throws Exception {
-        mockMvc.perform(get("/api/employers/test")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void shouldReturn200WhenAdminAccessTest() throws Exception {
-        mockMvc.perform(get("/api/employers/test")
+    void shouldReturn200WhenAdminAccessAll() throws Exception {
+        mockMvc.perform(get("/api/employers/all")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
     }
+    @Test
+    void shouldReturn403WhenNoRole() throws Exception {
+        mockMvc.perform(get("/api/employers/all")
+                        .with(jwt()))
+                .andExpect(status().isForbidden());
+    }
+
 
 }

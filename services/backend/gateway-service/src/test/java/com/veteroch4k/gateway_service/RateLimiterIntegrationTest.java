@@ -38,14 +38,21 @@ public class RateLimiterIntegrationTest {
     }
 
     @Test
-    void shouldReturn429_whenRateLimitExceeded() {
+    void shouldReturn429AndResistXffSpoofing() {
+        // Прогрев Netty/Redis Lua-скрипта на отдельном IP, чтобы JIT-задержка не исказила burst
+        webClient.get()
+                .uri("/product/api/product/all")
+                .header("X-Forwarded-For", "1.1.1.1, 203.0.113.1")
+                .exchange()
+                .expectStatus().isOk();
+
         AtomicInteger okCount = new AtomicInteger();
         AtomicInteger tooManyCount = new AtomicInteger();
 
-        IntStream.range(0, 30).parallel().forEach(i -> {
+        IntStream.range(0, 15).parallel().forEach(i -> {
             int status = webClient.get()
                     .uri("/product/api/product/all")
-                    .header("X-Forwarded-For", "192.168.1.100")
+                    .header("X-Forwarded-For", "1.1.1.1, 203.0.113.10")
                     .exchange()
                     .returnResult(Void.class)
                     .getStatus()
@@ -55,18 +62,21 @@ public class RateLimiterIntegrationTest {
             else if (status == 429) tooManyCount.incrementAndGet();
         });
 
-        assertThat(okCount.get()).as("должно пройти хотя бы 15 из 30").isBetween(15, 20);
-        assertThat(tooManyCount.get()).as("должно быть отсечено хотя бы 10 из 30").isGreaterThanOrEqualTo(10);
+        assertThat(okCount.get()).as("должно пройти не больше burstCapacity (+1 на границе секунды)").isBetween(5, 6);
+        assertThat(tooManyCount.get()).as("остальные запросы должны быть отсечены").isGreaterThanOrEqualTo(9);
 
+        // Клиент пытается обойти лимит, подменяя левый IP в X-Forwarded-For:
+        // последний доверенный хоп (203.0.113.10) остаётся тем же -> должен получить 429
         webClient.get()
                 .uri("/product/api/product/all")
-                .header("X-Forwarded-For", "192.168.1.100")
+                .header("X-Forwarded-For", "9.9.9.9, 203.0.113.10")
                 .exchange()
                 .expectStatus().isEqualTo(429);
 
+        // Другой реальный клиент за прокси (203.0.113.20) получает отдельный бакет -> 200
         webClient.get()
                 .uri("/product/api/product/all")
-                .header("X-Forwarded-For", "10.0.0.5")
+                .header("X-Forwarded-For", "1.1.1.1, 203.0.113.20")
                 .exchange()
                 .expectStatus().isOk();
     }

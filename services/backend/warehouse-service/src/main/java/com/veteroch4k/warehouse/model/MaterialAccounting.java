@@ -1,6 +1,5 @@
 package com.veteroch4k.warehouse.model;
 
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,30 +13,40 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 
-import lombok.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-@AllArgsConstructor
+
 @NoArgsConstructor
-@Getter @Setter
+@Getter
 @Entity
 @Table(name = "material_accounting")
 public class MaterialAccounting {
+
+  public MaterialAccounting(Material material, Long quantity, MovementType type, Long factoryId, Long employerId) {
+    this.material = material;
+    this.quantity = quantity;
+    this.type = type;
+    this.factoryId = factoryId;
+    this.employerId = employerId;
+  }
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "material_id")
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "material_id", nullable = false)
   private Material material;
 
+  @Column(nullable = false)
   private Long quantity;
 
   @Enumerated(EnumType.STRING)
   @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-  @Column(columnDefinition = "movement_type")
+  @Column(columnDefinition = "movement_type", nullable = false)
   private MovementType type;
 
   @Column(name = "factory_id", nullable = false)
@@ -48,7 +57,8 @@ public class MaterialAccounting {
   private Long employerId;
 
 
-  private LocalDate date;
+  @Column(nullable = false)
+  private LocalDate date = LocalDate.now();
 
 }
 

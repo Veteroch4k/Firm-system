@@ -1,8 +1,10 @@
 package com.veteroch4k.factory_service.controller.factory;
 
 import com.veteroch4k.factory_service.BaseIntegrationTest;
-import com.veteroch4k.factory_service.model.Factory;
-import com.veteroch4k.factory_service.repository.FactoryRepository;
+import com.veteroch4k.factory_service.model.factories.Factory;
+import com.veteroch4k.factory_service.model.operations.Operation;
+import com.veteroch4k.factory_service.repository.factories.FactoryRepository;
+import com.veteroch4k.factory_service.repository.operations.OperationRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,48 +17,54 @@ public class FactoryControllerIntegrationTest extends BaseIntegrationTest {
     @Autowired
     private FactoryRepository factoryRepository;
 
+    @Autowired
+    private OperationRepository operationRepository;
+
     @AfterEach
     void tearDown() {
+        operationRepository.deleteAll();
         factoryRepository.deleteAll();
-
     }
 
     @Test
     void shouldGetFactories() {
+        Factory f1 = factoryRepository.save(new Factory("factory1"));
+        factoryRepository.save(new Factory("factory2"));
+        factoryRepository.save(new Factory("factory3"));
+        factoryRepository.save(new Factory("factory4"));
+        factoryRepository.save(new Factory("factory5"));
+        operationRepository.save(new Operation("op1", 5L, f1));
 
-        Factory f1 = new Factory();
-        f1.setName("factory1");
-
-        Factory f2 = new Factory();
-        f2.setName("factory2");
-
-        Factory f3 = new Factory();
-        f3.setName("factory3");
-
-        Factory f4 = new Factory();
-        f4.setName("factory4");
-
-        Factory f5 = new Factory();
-        f5.setName("factory5");
-        factoryRepository.save(f1);
-        factoryRepository.save(f2);
-        factoryRepository.save(f3);
-        factoryRepository.save(f4);
-        factoryRepository.save(f5);
-
-        String page = "0";
-        String size = "3";
         given()
                 .header("Authorization", "Bearer dummy-token")
                 .contentType("application/json")
-                .param("page", page)
-                .param("size", size)
+                .param("page", "0")
+                .param("size", "3")
         .when()
                 .get("/api/factory/all")
-
         .then()
                 .statusCode(200)
-                .body("content.size()", equalTo(Integer.valueOf(size)));
+                .body("content.size()", equalTo(3))
+                .body("content[0].name", equalTo("factory1"))
+                .body("content[0].operations.size()", equalTo(1))
+                .body("content[0].operations[0].name", equalTo("op1"));
+    }
 
+    @Test
+    void shouldGetFactoryById() {
+        Factory factory = factoryRepository.save(new Factory("Цех сборки"));
+        operationRepository.save(new Operation("Сборка", 10L, factory));
+
+        given()
+                .header("Authorization", "Bearer dummy-token")
+                .contentType("application/json")
+        .when()
+                .get("/api/factory/{id}", factory.getId())
+        .then()
+                .statusCode(200)
+                .body("id", equalTo(factory.getId().intValue()))
+                .body("name", equalTo("Цех сборки"))
+                .body("operations.size()", equalTo(1))
+                .body("operations[0].name", equalTo("Сборка"));
     }
 }

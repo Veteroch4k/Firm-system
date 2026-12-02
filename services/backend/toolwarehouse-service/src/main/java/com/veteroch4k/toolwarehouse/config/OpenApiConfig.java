@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
-import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
 
@@ -22,7 +22,7 @@ import java.util.List;
                 )
         )
 )
-@Component
+@Configuration
 public class OpenApiConfig {
     @Bean
     public OpenApiCustomizer serverUrlCustomizer() {

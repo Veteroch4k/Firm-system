@@ -22,7 +22,6 @@ spring:
           MaterialReservationCommand:com.veteroch4k.warehouse.model.commands.MaterialReservationCommand,
           RequiredMaterial:com.veteroch4k.warehouse.model.commands.RequiredMaterial,
           MaterialReservedEvent:com.veteroch4k.warehouse.model.events.MaterialReservedEvent
-        spring.json.trusted.packages: "com.veteroch4k.warehouse.model.*"
     consumer:
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
@@ -39,12 +38,13 @@ spring:
     hibernate:
       ddl-auto: validate
       naming:
-        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     show-sql: true
     properties:
       hibernate:
         format_sql: true
         default_schema: warehouse_service
+    open-in-view: false
 
   sql:
     init:
@@ -53,4 +53,8 @@ spring:
 eureka:
   client:
     enabled: false
+
+app:
+  outbox:
+    poll-delay-ms: 200
 

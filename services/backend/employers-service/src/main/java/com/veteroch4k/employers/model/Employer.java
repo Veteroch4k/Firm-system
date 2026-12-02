@@ -10,17 +10,20 @@ import lombok.*;
 
 @NoArgsConstructor
 @Getter
-@Setter
-@AllArgsConstructor
 @Entity
 @Table(name ="employers")
 public class Employer  {
+
+  public Employer(String name) {
+    this.name = name;
+  }
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @Column(name = "name")
+  @Setter
+  @Column(name = "name", nullable = false)
   private String name;
 
 

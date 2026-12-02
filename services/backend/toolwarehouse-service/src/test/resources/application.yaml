@@ -21,7 +21,6 @@ spring:
           RequiredTools:com.veteroch4k.toolwarehouse.model.commands.RequiredTools,
           ToolReservationCommand:com.veteroch4k.toolwarehouse.model.commands.ToolReservationCommand,
           ToolReservedEvent:com.veteroch4k.toolwarehouse.model.events.ToolReservedEvent
-        spring.json.trusted.packages: "com.veteroch4k.factory_service.model.*"
     consumer:
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
@@ -38,12 +37,13 @@ spring:
     hibernate:
       ddl-auto: validate
       naming:
-        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     show-sql: true
     properties:
       hibernate:
         format_sql: true
         default_schema: toolwarehouse_service
+    open-in-view: false
 
   sql:
     init:
@@ -52,3 +52,7 @@ spring:
 eureka:
   client:
     enabled: false
+
+app:
+  outbox:
+    poll-delay-ms: 200

@@ -2,31 +2,62 @@ package com.veteroch4k.employers.service;
 
 import com.veteroch4k.employers.model.events.OrderReadyEvent;
 import com.veteroch4k.employers.model.commands.SignOrderCommand;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class KafkaConsumerService {
 
     private final EmployerSignService employerSignService;
-
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
-    @KafkaListener(topics = "employer-events", groupId = "employer-group")
+    private final String orderReadyTopic;
+
+    public KafkaConsumerService(
+            EmployerSignService employerSignService,
+            KafkaTemplate<String, Object> kafkaTemplate,
+            @Value("${app.kafka.topics.order-ready-events:order-ready-events}") String orderReadyTopic)
+    {
+        this.employerSignService = employerSignService;
+        this.kafkaTemplate = kafkaTemplate;
+        this.orderReadyTopic = orderReadyTopic;
+    }
+
+    @KafkaListener(
+            topics = "${app.kafka.topics.employer-events:employer-events}",
+            groupId = "${app.kafka.groups.employer:employer-group}"
+    )
     public void listenOnOrderEvents(SignOrderCommand command) {
-        log.info("Принят заказ на виртуальную подпись");
+        Long orderId = command.orderId();
+        log.info("Принят заказ на подпись: orderId={}", orderId);
 
-        employerSignService.processSign(command);
+        try {
+            employerSignService.processSign(command);
+        } catch (DataIntegrityViolationException e) {
+            log.warn("Дубликат подписи при конкурентной обработке: orderId={}", orderId);
+        }
 
-        log.info("Подпись успешно поставлена");
+        String key = String.valueOf(orderId);
 
-        kafkaTemplate.send("order-ready-events", new OrderReadyEvent(command.orderId()));
-
+        try {
+            kafkaTemplate.send(orderReadyTopic, key, new OrderReadyEvent(orderId))
+                    .get(10, TimeUnit.SECONDS);
+            log.info("Событие OrderReadyEvent отправлено: orderId={}", orderId);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Прервана отправка OrderReadyEvent для orderId=" + orderId, e);
+        } catch (ExecutionException | TimeoutException e) {
+            throw new IllegalStateException("Ошибка отправки OrderReadyEvent для orderId=" + orderId, e);
+        }
 
     }
 }

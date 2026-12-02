@@ -2,8 +2,6 @@ package com.veteroch4k.employers.controller;
 
 import com.veteroch4k.employers.dto.EmployerResponse;
 import com.veteroch4k.employers.service.EmployerService;
-import java.util.concurrent.TimeoutException;
-
 import com.veteroch4k.firm.starter.exceptions.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -18,7 +16,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,7 +50,7 @@ public class EmployerController {
       @Parameter(description = "Размер страницы (максимум 100)")
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
   ) {
-    return service.findAllEmployers(PageRequest.of(page, size));
+    return service.findAllEmployers(PageRequest.of(page, size, Sort.by("id")));
   }
 
   @Operation(summary = "Получение информации о конкректном сотруднике")
@@ -85,17 +83,5 @@ public class EmployerController {
     return service.getRandomEmployer();
   }
 
-  @Operation(summary = "Имитация работы шаблонов устойчивости")
-  @ApiResponses(value = {
-          @ApiResponse(responseCode = "200", description = "Тестовая работа успешно проделана :)"),
-          @ApiResponse(responseCode = "401", description = "Требуется авторизация"),
-          @ApiResponse(responseCode = "403", description = "Доступ запрещен (нужна роль ADMIN)"),
-          @ApiResponse(responseCode = "500", description = "Внутренняя ошибка сервера",
-                  content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-  })
-  @GetMapping("/test")
-  @PreAuthorize("hasRole('ADMIN')")
-  public ResponseEntity<String> test() throws TimeoutException {
-    return service.immitateSomeWork();
-  }
+
 }
